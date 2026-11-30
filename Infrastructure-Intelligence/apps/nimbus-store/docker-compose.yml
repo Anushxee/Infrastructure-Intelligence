@@ -1,0 +1,129 @@
+
+# All services sit on one bridge network and talk to each other by
+# container name. Env vars carry every URL/credential, so nothing here
+# is hardcoded in a way that would block adding a discovery layer later.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nimbus-store-postgres
+    environment:
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: store
+      POSTGRES_DB: storedb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./services/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${NIMBUS_POSTGRES_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store -d storedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      app-network:
+        aliases:
+          - nimbus-db
+
+  product-service:
+    cpus: 1.0
+    mem_limit: 512m
+    build: ./services/product-service
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "node"
+    container_name: nimbus-store-product-service
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      PORT: 4001
+      PGHOST: nimbus-db
+      PGPORT: 5432
+      PGUSER: store
+      PGPASSWORD: store
+      PGDATABASE: storedb
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${NIMBUS_PRODUCT_PORT:-14001}:4001"
+    networks: [app-network, ii-platform]
+
+  order-service:
+    cpus: 1.0
+    mem_limit: 512m
+    build: ./services/order-service
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "node"
+    container_name: nimbus-store-order-service
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      PORT: 4002
+      PGHOST: nimbus-db
+      PGPORT: 5432
+      PGUSER: store
+      PGPASSWORD: store
+      PGDATABASE: storedb
+      PRODUCT_SERVICE_URL: http://product-service:4001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${NIMBUS_ORDER_PORT:-14002}:4002"
+    networks: [app-network, ii-platform]
+
+  api-gateway:
+    cpus: 1.0
+    mem_limit: 512m
+    build: ./services/api-gateway
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "node"
+    container_name: nimbus-store-api-gateway
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      PORT: 8080
+      PRODUCT_SERVICE_URL: http://product-service:4001
+      ORDER_SERVICE_URL: http://order-service:4002
+    depends_on:
+      - product-service
+      - order-service
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${NIMBUS_GATEWAY_PORT:-18080}:8080"
+    networks: [app-network, ii-platform]
+
+  frontend:
+    build: ./services/frontend
+    container_name: nimbus-store-frontend
+    environment:
+      PORT: 3000
+      API_GATEWAY_PUBLIC_URL: http://localhost:${NIMBUS_GATEWAY_PORT:-18080}
+
+      # Discovery/correlation data is mounted into the frontend
+      # container at /app/data.
+      DISCOVERY_OUTPUT_DIR: /app/data
+
+    volumes:
+      # Read-only access to discovery agent output.
+      - ../../agents/discovery-agent/agent/output:/app/data:ro
+
+    depends_on:
+      - api-gateway
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${NIMBUS_FRONTEND_PORT:-13000}:3000"
+    networks: [app-network]
+
+networks:
+  app-network:
+    driver: bridge
+  ii-platform:
+    external: true
+
+volumes:
+  pgdata:

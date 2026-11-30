@@ -1,0 +1,241 @@
+{
+  "_comment": "Contextual runbook GUIDANCE (Stage 13). Matching is generic: it looks only at the incident's stored data (primary suspect, anomalous metrics) and the DECLARED service kinds below - never at a scenario id. A step is either an investigation instruction or a SUGGESTED action; a suggested action is only a pre-filled request for a human to submit, and it is validated against shared/constants/actions.json like any other request. 'service_kinds' is declared metadata (owner-editable); a suspect with no declared kind simply matches no kind-based runbook.",
+  "version": 1,
+  "service_kinds": {
+    "ii-frontend": "frontend",
+    "ii-api-gateway": "api",
+    "ii-product-service": "api",
+    "ii-order-service": "api",
+    "ii-postgres": "database",
+    "ii-redis": "cache"
+  },
+  "runbooks": [
+    {
+      "runbook_id": "database-unavailable-or-saturated",
+      "title": "Database unavailable or saturated",
+      "applies_when": {
+        "suspect_kinds": [
+          "database"
+        ]
+      },
+      "steps": [
+        {
+          "step_id": "db-1",
+          "kind": "investigate",
+          "text": "Check whether dependants of the database show errors or latency in the dependency graph, and whether connection_count is anomalous."
+        },
+        {
+          "step_id": "db-2",
+          "kind": "investigate",
+          "text": "Look for a recent change (deployment, configuration, schema) in the evidence panel before touching the database."
+        },
+        {
+          "step_id": "db-3",
+          "kind": "investigate",
+          "text": "Check that the database endpoint is answering: look at connection_count / probe results of its dependants in the evidence panel (the action allowlist has no health-check target for the database itself)."
+        },
+        {
+          "step_id": "db-4",
+          "kind": "action",
+          "text": "Last resort after the evidence points at the database process itself: restart it. High risk - every dependant loses its connections.",
+          "action": {
+            "action_type": "RESTART_DATABASE",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "db-5",
+          "kind": "verify",
+          "text": "Do not resolve on a successful restart. Recovery needs objective evidence: dependants healthy, latency back to baseline, stable for the verification window."
+        }
+      ]
+    },
+    {
+      "runbook_id": "service-errors-or-latency",
+      "title": "Application service errors or latency",
+      "applies_when": {
+        "suspect_kinds": [
+          "api",
+          "frontend"
+        ],
+        "metrics_any": [
+          "http_5xx_rate",
+          "error_rate",
+          "request_latency_ms",
+          "probe_success",
+          "probe_latency_ms"
+        ]
+      },
+      "steps": [
+        {
+          "step_id": "svc-1",
+          "kind": "investigate",
+          "text": "Separate cause from symptom: check the suspect's own dependencies before restarting the suspect."
+        },
+        {
+          "step_id": "svc-2",
+          "kind": "action",
+          "text": "Check the suspect's health endpoint.",
+          "action": {
+            "action_type": "RUN_HEALTH_CHECK",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "svc-3",
+          "kind": "action",
+          "text": "If the service itself is wedged and its dependencies are healthy, restart it (medium risk, needs another admin's approval).",
+          "action": {
+            "action_type": "RESTART_SERVICE",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "svc-4",
+          "kind": "verify",
+          "text": "Confirm the anomalous metrics return to baseline and stay there; a restart that merely succeeds is not recovery."
+        }
+      ]
+    },
+    {
+      "runbook_id": "resource-pressure",
+      "title": "Resource pressure (CPU or memory)",
+      "applies_when": {
+        "metrics_any": [
+          "cpu_percent",
+          "memory_percent"
+        ]
+      },
+      "steps": [
+        {
+          "step_id": "res-1",
+          "kind": "investigate",
+          "text": "Check whether usage is stepping, ramping or spiking; a steady ramp suggests a leak, a step suggests a change."
+        },
+        {
+          "step_id": "res-2",
+          "kind": "investigate",
+          "text": "A restart relieves memory pressure but destroys the evidence of what consumed it: record the metrics first."
+        },
+        {
+          "step_id": "res-3",
+          "kind": "action",
+          "text": "Restart the pressured service if it is stateless (needs another admin's approval).",
+          "action": {
+            "action_type": "RESTART_SERVICE",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "res-4",
+          "kind": "verify",
+          "text": "If usage climbs again after the restart, the incident is not resolved: reopen with the evidence."
+        }
+      ]
+    },
+    {
+      "runbook_id": "cache-degradation",
+      "title": "Cache degradation",
+      "applies_when": {
+        "suspect_kinds": [
+          "cache"
+        ]
+      },
+      "steps": [
+        {
+          "step_id": "cache-1",
+          "kind": "investigate",
+          "text": "Compare database load with cache behaviour: a cache problem usually shows first as extra load on the database."
+        },
+        {
+          "step_id": "cache-2",
+          "kind": "investigate",
+          "text": "Flushing a hot cache can itself overload the database. Consider the load on its dependants first."
+        },
+        {
+          "step_id": "cache-3",
+          "kind": "action",
+          "text": "Flush the cache only if stale or poisoned entries are the evidenced cause. High risk.",
+          "action": {
+            "action_type": "FLUSH_CACHE",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "cache-4",
+          "kind": "verify",
+          "text": "Watch the database after the flush; recovery needs the dependants' metrics back to baseline."
+        }
+      ]
+    },
+    {
+      "runbook_id": "queue-backlog",
+      "title": "Queue or worker backlog",
+      "applies_when": {
+        "metrics_any": [
+          "queue_depth"
+        ]
+      },
+      "steps": [
+        {
+          "step_id": "q-1",
+          "kind": "investigate",
+          "text": "Is the backlog growing because consumers are slow or because producers surged? Compare arrival and drain rates."
+        },
+        {
+          "step_id": "q-2",
+          "kind": "investigate",
+          "text": "Check the consumer service for errors; look for a poison message that is being retried."
+        },
+        {
+          "step_id": "q-3",
+          "kind": "verify",
+          "text": "Recovery means the queue depth drains to baseline and stays there. No automated action is allowlisted for queues."
+        }
+      ]
+    },
+    {
+      "runbook_id": "generic-triage",
+      "title": "General triage",
+      "applies_when": {},
+      "steps": [
+        {
+          "step_id": "gen-1",
+          "kind": "investigate",
+          "text": "Read the evidence and the 'missing evidence' list first: decide what you do not yet know."
+        },
+        {
+          "step_id": "gen-2",
+          "kind": "investigate",
+          "text": "Check the dependency graph for what is affected versus merely correlated."
+        },
+        {
+          "step_id": "gen-3",
+          "kind": "action",
+          "text": "Check the primary suspect's health endpoint (read-only).",
+          "action": {
+            "action_type": "RUN_HEALTH_CHECK",
+            "parameters_from": {
+              "service_id": "primary_suspect"
+            }
+          }
+        },
+        {
+          "step_id": "gen-4",
+          "kind": "verify",
+          "text": "An incident may be resolved only after objective recovery verification."
+        }
+      ]
+    }
+  ]
+}

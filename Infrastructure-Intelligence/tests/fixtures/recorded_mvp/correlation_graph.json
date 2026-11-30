@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "event_type": "correlation_graph",
+  "generated_at": "2026-09-06T19:24:30.460240+00:00",
+  "source_event": "topology_change",
+  "changed_nodes": [
+    "ii-postgres",
+    "ii-product-service"
+  ],
+  "added_nodes": [],
+  "removed_nodes": [
+    "ii-postgres",
+    "ii-product-service"
+  ],
+  "added_edges": [],
+  "removed_edges": [
+    {
+      "source": "ii-order-service",
+      "target": "ii-postgres",
+      "remote_port": 5432
+    },
+    {
+      "source": "ii-product-service",
+      "target": "ii-postgres",
+      "remote_port": 5432
+    }
+  ],
+  "correlations": {
+    "ii-product-service": {
+      "related_services": [
+        "ii-postgres"
+      ],
+      "relationships": [
+        {
+          "direction": "outgoing",
+          "related_service": "ii-postgres",
+          "remote_port": 5432
+        }
+      ]
+    },
+    "ii-postgres": {
+      "related_services": [
+        "ii-order-service",
+        "ii-product-service"
+      ],
+      "relationships": [
+        {
+          "direction": "incoming",
+          "related_service": "ii-order-service",
+          "remote_port": 5432
+        },
+        {
+          "direction": "incoming",
+          "related_service": "ii-product-service",
+          "remote_port": 5432
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/task_created.schema.json",
+  "title": "TASK_CREATED payload",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "ASSIGNED",
+        "IN_PROGRESS",
+        "BLOCKED",
+        "DONE"
+      ]
+    },
+    "assignee": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_by": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "task_id",
+    "title",
+    "status",
+    "assignee",
+    "created_by"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/incidents/incident_status.schema.json",
+  "title": "IncidentStatus",
+  "type": "string",
+  "enum": [
+    "DETECTED",
+    "ACKNOWLEDGED",
+    "TRIAGED",
+    "INVESTIGATING",
+    "MITIGATING",
+    "RECOVERY_VERIFY",
+    "RESOLVED",
+    "FALSE_POSITIVE",
+    "REOPENED"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/event_envelope.schema.json",
+  "title": "EventEnvelope",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "ANOMALY_DETECTED",
+        "CORRELATION_RESULT",
+        "RCA_RESULT",
+        "IMPACT_RESULT",
+        "RECOVERY_EVIDENCE",
+        "INCIDENT_CREATED",
+        "INCIDENT_STATUS_CHANGED",
+        "TASK_CREATED",
+        "TASK_UPDATED",
+        "COMMENT_ADDED",
+        "ACTION_APPROVED",
+        "ACTION_EXECUTED",
+        "EVIDENCE_ADDED",
+        "ACTION_REQUESTED",
+        "ACTION_REJECTED",
+        "ACTION_EXPIRED"
+      ]
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "incident_id": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "incident_id",
+    "payload"
+  ],
+  "additionalProperties": false
+}

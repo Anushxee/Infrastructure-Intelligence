@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "468ff2c1-0df9-56b2-a0f7-478b3ec85f56",
+  "captured_at": "2026-09-06T19:24:30.460240Z",
+  "generated_at": "2026-09-06T19:24:30.460240Z",
+  "nodes": [
+    {
+      "id": "container:034bbea0ad75",
+      "service_id": "ii-api-gateway",
+      "type": "container",
+      "name": "ii-api-gateway",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.5"
+        }
+      ],
+      "docker_exposed_ports": [
+        8080
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs",
+      "image": "infra-intel-demo-api-gateway"
+    },
+    {
+      "id": "container:0d3f78b91a54",
+      "service_id": "ii-frontend",
+      "type": "container",
+      "name": "ii-frontend",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.6"
+        }
+      ],
+      "docker_exposed_ports": [
+        3000
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs",
+      "image": "infra-intel-demo-frontend"
+    },
+    {
+      "id": "container:72debafd95aa",
+      "service_id": "ii-order-service",
+      "type": "container",
+      "name": "ii-order-service",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.4"
+        }
+      ],
+      "docker_exposed_ports": [
+        4002
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs",
+      "image": "infra-intel-demo-order-service"
+    },
+    {
+      "id": "container:2f364f0ac041",
+      "service_id": "ii-postgres",
+      "type": "container",
+      "name": "ii-postgres",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.2"
+        }
+      ],
+      "docker_exposed_ports": [
+        5432
+      ],
+      "observed_listening_ports": [
+        5432
+      ],
+      "identified_via": "docker_cli+container_procfs",
+      "image": "postgres:16-alpine"
+    },
+    {
+      "id": "container:ac46f8b738a5",
+      "service_id": "ii-product-service",
+      "type": "container",
+      "name": "ii-product-service",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.3"
+        }
+      ],
+      "docker_exposed_ports": [
+        4001
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs",
+      "image": "infra-intel-demo-product-service"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "container:72debafd95aa->container:2f364f0ac041",
+      "source": "ii-order-service",
+      "target": "ii-postgres",
+      "protocol": "tcp",
+      "remote_port": 5432,
+      "state": "ESTABLISHED",
+      "observed_connections": 12,
+      "observed_at": "2026-09-06T19:24:30.460240Z",
+      "evidence": "docker_exec:/proc/net/tcp:ESTABLISHED"
+    },
+    {
+      "edge_id": "ii-product-service->ii-postgres:5432",
+      "source": "ii-product-service",
+      "target": "ii-postgres",
+      "protocol": "tcp",
+      "remote_port": 5432,
+      "state": "ESTABLISHED",
+      "observed_connections": 12,
+      "observed_at": "2026-09-06T19:24:30.460240Z",
+      "evidence": "docker_exec:/proc/net/tcp:ESTABLISHED"
+    }
+  ],
+  "services": [
+    {
+      "service_id": "ii-api-gateway",
+      "name": "api-gateway",
+      "type": "service",
+      "environment": "local",
+      "host": "localhost",
+      "port": 8080,
+      "status": "unknown",
+      "version": null,
+      "labels": {
+        "image": "infra-intel-demo-api-gateway",
+        "network": "infra-intel-demo_app-network"
+      },
+      "dependencies": []
+    },
+    {
+      "service_id": "ii-frontend",
+      "name": "frontend",
+      "type": "service",
+      "environment": "local",
+      "host": "localhost",
+      "port": 3000,
+      "status": "unknown",
+      "version": null,
+      "labels": {
+        "image": "infra-intel-demo-frontend",
+        "network": "infra-intel-demo_app-network"
+      },
+      "dependencies": []
+    },
+    {
+      "service_id": "ii-order-service",
+      "name": "order-service",
+      "type": "service",
+      "environment": "local",
+      "host": "localhost",
+      "port": 4002,
+      "status": "unknown",
+      "version": null,
+      "labels": {
+        "image": "infra-intel-demo-order-service",
+        "network": "infra-intel-demo_app-network"
+      },
+      "dependencies": [
+        "ii-postgres"
+      ]
+    },
+    {
+      "service_id": "ii-postgres",
+      "name": "postgres",
+      "type": "database",
+      "environment": "local",
+      "host": "localhost",
+      "port": 5432,
+      "status": "unknown",
+      "version": null,
+      "labels": {
+        "image": "postgres:16-alpine",
+        "network": "infra-intel-demo_app-network"
+      },
+      "dependencies": []
+    },
+    {
+      "service_id": "ii-product-service",
+      "name": "product-service",
+      "type": "service",
+      "environment": "local",
+      "host": "localhost",
+      "port": 4001,
+      "status": "unknown",
+      "version": null,
+      "labels": {
+        "image": "infra-intel-demo-product-service",
+        "network": "infra-intel-demo_app-network"
+      },
+      "dependencies": [
+        "ii-postgres"
+      ]
+    }
+  ],
+  "warnings": [],
+  "discovery_method": "docker_cli+container_procfs",
+  "docker_enrichment_active": true
+}

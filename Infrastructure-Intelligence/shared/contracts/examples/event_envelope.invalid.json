@@ -1,0 +1,27 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000002",
+  "event_type": "NOT_AN_EVENT",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": null,
+  "payload": {
+    "anomaly_id": "00000000-0000-4000-8000-000000000010",
+    "service_id": "ii-product-service",
+    "metric": "request_latency_ms",
+    "observed_value": 850.0,
+    "expected_value": 120.0,
+    "deviation": 6.1,
+    "detector": "zscore",
+    "severity": "high",
+    "confidence": 0.93,
+    "window_start": "2026-10-03T07:59:00Z",
+    "window_end": "2026-10-03T08:00:00Z",
+    "reason": "request_latency_ms 850.0 is 6.1 standard deviations above rolling mean 120.0 (n=30)",
+    "evidence_refs": [
+      "00000000-0000-4000-8000-000000000020"
+    ],
+    "provenance": "observed"
+  }
+}

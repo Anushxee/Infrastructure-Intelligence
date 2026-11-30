@@ -1,0 +1,37 @@
+{
+  "_comment": "Deterministic RCA parameters. rca-v1 used the spec's STARTING weights (.30/.25/.20/.15/.10). rca-v2 (Stage 20) shifts .10 from temporal precedence to symptom coverage and metric strength, chosen from a measured 4-variant study over the 50 simulated scenarios (IN-SAMPLE; see docs/evaluation/README.md) - still NOT validated truth. Confidence is a documented HEURISTIC (score x completeness penalties), not a calibrated probability.",
+  "version": "rca-v2",
+  "weights": {
+    "temporal_precedence": 0.2,
+    "dependency_centrality": 0.25,
+    "symptom_coverage": 0.25,
+    "change_correlation": 0.15,
+    "metric_strength": 0.15
+  },
+  "temporal_tolerance_s": 5,
+  "max_hops": 2,
+  "hop_decay": 0.7,
+  "change_lookback_s": 900,
+  "change_kinds_used": [
+    "deployment",
+    "config",
+    "feature_flag",
+    "restart"
+  ],
+  "metric_reference_deviation": 10.0,
+  "thresholds": {
+    "confident_score": 0.7,
+    "confident_margin": 0.15,
+    "plausible_score": 0.4,
+    "tie_margin": 0.05,
+    "min_signals": 2
+  },
+  "completeness": {
+    "topology_stale": 0.8,
+    "topology_unavailable": 0.5,
+    "no_timing_comparison": 0.85,
+    "silent_candidate": 0.8,
+    "no_change_events": 0.95
+  },
+  "max_hypotheses": 5
+}

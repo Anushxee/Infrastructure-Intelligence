@@ -1,0 +1,1403 @@
+{
+  "_comment": "Declarative scenario contracts (Stage 14). Validated at load time by ii_scenarios.contract. ground_truth is read ONLY by evaluation, never by detection, correlation, RCA or impact.",
+  "scenarios": [
+    {
+      "scenario_id": "F31",
+      "name": "Payment timeout",
+      "category": "business",
+      "description": "The payment provider stops answering within the timeout; checkout waits and then fails.",
+      "risk_level": "medium",
+      "injector_type": "business.payment_timeout",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-payment-gateway:timeout_rate",
+        "ii-payment-gateway:request_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:order_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-payment-gateway:timeout_rate",
+        "ii-payment-gateway:request_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:order_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-payment-gateway",
+        "fault": "Payment timeout",
+        "propagation": [
+          "ii-order-service",
+          "ii-api-gateway",
+          "ii-frontend"
+        ]
+      },
+      "recovery": [
+        "confirm the provider status and fail over to a secondary if one exists",
+        "queue orders for retry instead of failing them"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-payment-gateway",
+        "ii-order-service",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "checkout hangs and then fails; revenue is lost while it lasts",
+        "orders may be left pending"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-payment-gateway",
+          "metric": "timeout_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is the provider slow for everyone or only us? Do we have a timeout and a fallback?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-payment-gateway"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "external dependency outage: the root cause is outside the system the team owns",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-payment-gateway",
+            "metric": "timeout_rate",
+            "to": 0.55,
+            "shape": "ramp",
+            "ramp_s": 30
+          },
+          {
+            "service": "ii-payment-gateway",
+            "metric": "request_latency_ms",
+            "to": 8000,
+            "shape": "ramp",
+            "ramp_s": 45
+          },
+          {
+            "service": "ii-payment-gateway",
+            "metric": "payment_latency_ms",
+            "to": 8000,
+            "shape": "ramp",
+            "ramp_s": 45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 6000,
+                  "offset": 0
+                },
+                "delay_s": 15
+              },
+              {
+                "metric": "order_failure_rate",
+                "to": 0.45,
+                "delay_s": 30
+              },
+              {
+                "metric": "pending_payment_orders",
+                "to": 40,
+                "shape": "ramp",
+                "ramp_s": 60,
+                "delay_s": 45
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.3,
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-order-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F32",
+      "name": "Payment partial outage",
+      "category": "business",
+      "description": "A fraction of payment calls fail while the rest succeed; latency stays normal.",
+      "risk_level": "medium",
+      "injector_type": "business.payment_partial",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-payment-gateway:payment_failure_rate",
+        "ii-payment-gateway:error_rate",
+        "ii-order-service:order_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-payment-gateway:payment_failure_rate",
+        "ii-payment-gateway:error_rate",
+        "ii-order-service:order_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-payment-gateway",
+        "fault": "Payment partial outage",
+        "propagation": [
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "route around the failing provider region/method",
+        "tell customers to retry; avoid duplicate charges"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-payment-gateway",
+        "ii-order-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "roughly a third of payment attempts fail during each window; customers who retry may succeed",
+        "no latency signal"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-payment-gateway",
+          "metric": "payment_failure_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which payment methods or regions fail? Is it a provider incident?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-payment-gateway"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "partial failure: most requests succeed, so averages hide a serious business problem",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-payment-gateway",
+            "metric": "payment_failure_rate",
+            "to": 0.35,
+            "shape": "intermittent",
+            "period_s": 75,
+            "duty": 0.6
+          },
+          {
+            "service": "ii-payment-gateway",
+            "metric": "error_rate",
+            "to": 0.3,
+            "shape": "intermittent",
+            "period_s": 75,
+            "duty": 0.6
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.25,
+                "shape": "intermittent",
+                "period_s": 75,
+                "duty": 0.6,
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F33",
+      "name": "Delayed payment callback",
+      "category": "business",
+      "description": "The provider confirms payments minutes late; orders sit unpaid although money was taken.",
+      "risk_level": "medium",
+      "injector_type": "business.callback_delay",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-payment-gateway:payment_callback_delay_s",
+        "ii-order-service:pending_payment_orders"
+      ],
+      "expected_signal_chain": [
+        "ii-payment-gateway:payment_callback_delay_s",
+        "ii-order-service:pending_payment_orders"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-payment-gateway",
+        "fault": "Delayed payment callback",
+        "propagation": [
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "poll the provider for status as a fallback to callbacks",
+        "reconcile pending orders once callbacks resume"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-payment-gateway",
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "customers see 'payment pending' for minutes and may pay twice",
+        "no errors or latency anywhere"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-payment-gateway",
+          "metric": "payment_callback_delay_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "pending_payment_orders",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Are callbacks delayed at the provider or lost on our side?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-payment-gateway"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 300,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 1.0
+      },
+      "challenge": "delayed effect and no failure signal: the business state (pending orders) is the evidence",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-payment-gateway",
+            "metric": "payment_callback_delay_s",
+            "to": 240,
+            "shape": "ramp",
+            "ramp_s": 150
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "pending_payment_orders",
+                "to": 45,
+                "shape": "ramp",
+                "ramp_s": 150,
+                "delay_s": 45
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F34",
+      "name": "Duplicate payment request",
+      "category": "business",
+      "description": "Orders are submitted twice to the provider because the order service has no idempotency key.",
+      "risk_level": "medium",
+      "injector_type": "business.duplicate_payment",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-order-service:duplicate_payment_attempts",
+        "ii-order-service:retry_rate",
+        "ii-payment-gateway:request_count",
+        "ii-payment-gateway:payment_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-order-service:duplicate_payment_attempts",
+        "ii-order-service:retry_rate",
+        "ii-payment-gateway:request_count",
+        "ii-payment-gateway:payment_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-order-service",
+        "fault": "Duplicate payment request",
+        "propagation": [
+          "ii-payment-gateway"
+        ]
+      },
+      "recovery": [
+        "add an idempotency key to every payment request",
+        "refund and reconcile duplicate charges"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-order-service",
+        "ii-payment-gateway"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "customers risk being charged twice",
+        "the provider rejects some duplicates, which looks like a provider failure"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-order-service",
+          "metric": "duplicate_payment_attempts",
+          "predicate": "at_most",
+          "value": 0.5
+        },
+        {
+          "service_id": "ii-payment-gateway",
+          "metric": "payment_failure_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Why is the same order sent twice (client retry, timeout, double submit)?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-order-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "the dependency (payment provider) shows symptoms but is innocent; the cause is the caller",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-order-service",
+            "metric": "duplicate_payment_attempts",
+            "to": 8,
+            "shape": "ramp",
+            "ramp_s": 45
+          },
+          {
+            "service": "ii-order-service",
+            "metric": "retry_rate",
+            "to": 0.2
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-payment-gateway",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_count",
+                "mult": 1.6,
+                "delay_s": 20
+              },
+              {
+                "metric": "payment_failure_rate",
+                "to": 0.06,
+                "delay_s": 25
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F35",
+      "name": "Payment latency degradation",
+      "category": "business",
+      "description": "The provider is slow but answering; checkout takes seconds longer and nothing fails.",
+      "risk_level": "medium",
+      "injector_type": "business.payment_latency",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-payment-gateway:payment_latency_ms",
+        "ii-payment-gateway:request_latency_ms",
+        "ii-order-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-payment-gateway:payment_latency_ms",
+        "ii-payment-gateway:request_latency_ms",
+        "ii-order-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-payment-gateway",
+        "fault": "Payment latency degradation",
+        "propagation": [
+          "ii-order-service",
+          "ii-api-gateway",
+          "ii-frontend"
+        ]
+      },
+      "recovery": [
+        "monitor the provider and consider a secondary route",
+        "lengthen timeouts only with care: it hides the problem"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-payment-gateway",
+        "ii-order-service",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "checkout is noticeably slower; abandonment risk rises",
+        "no failed orders yet"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-payment-gateway",
+          "metric": "payment_latency_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is it the provider or the network path to it?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-payment-gateway"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 210,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "degradation, not outage: a slow dependency that never errors",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-payment-gateway",
+            "metric": "payment_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 1800,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 120
+          },
+          {
+            "service": "ii-payment-gateway",
+            "metric": "request_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 1800,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 120
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 900,
+                  "offset": 0
+                },
+                "shape": "ramp",
+                "ramp_s": 90,
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.6,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 500,
+                  "offset": 0
+                },
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-order-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F36",
+      "name": "Inventory unavailable",
+      "category": "business",
+      "description": "The inventory service is down; product pages and checkout cannot check stock.",
+      "risk_level": "medium",
+      "injector_type": "business.inventory_unavailable",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-inventory-service:probe_success",
+        "ii-inventory-service:error_rate",
+        "ii-product-service:error_rate",
+        "ii-order-service:order_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-inventory-service:probe_success",
+        "ii-inventory-service:error_rate",
+        "ii-product-service:error_rate",
+        "ii-order-service:order_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-inventory-service",
+        "fault": "Inventory unavailable",
+        "propagation": [
+          "ii-api-gateway",
+          "ii-order-service",
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "restore the inventory service",
+        "enable a safe degraded mode (allow browsing without stock counts)"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-inventory-service",
+        "ii-api-gateway",
+        "ii-order-service",
+        "ii-product-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "stock checks fail: product pages degrade and orders cannot be placed",
+        "no overselling, because requests are rejected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-inventory-service",
+          "metric": "probe_success",
+          "predicate": "at_least",
+          "value": 1
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is the inventory service down or unreachable? What does the order flow do when it is missing?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-inventory-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "a hard outage of a mid-graph dependency that fans out to two different critical paths",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-inventory-service",
+            "metric": "probe_success",
+            "to": 0
+          },
+          {
+            "service": "ii-inventory-service",
+            "metric": "error_rate",
+            "to": 1.0
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.8,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.6,
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-inventory-service",
+            "only_kinds": [
+              "api"
+            ]
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.7,
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F37",
+      "name": "Inventory stale-read race",
+      "category": "business",
+      "description": "Stock counts are read stale during concurrent updates; the shop risks selling stock it does not have.",
+      "risk_level": "medium",
+      "injector_type": "business.stale_read_race",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-inventory-service:inventory_staleness_s",
+        "ii-inventory-service:oversell_risk_count",
+        "ii-order-service:order_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-inventory-service:inventory_staleness_s",
+        "ii-inventory-service:oversell_risk_count",
+        "ii-order-service:order_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-inventory-service",
+        "fault": "Inventory stale-read race",
+        "propagation": [
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "fix the read-after-write path (read from primary or use versioned stock)",
+        "reconcile flagged orders"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-inventory-service",
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "some orders may be accepted for items that are out of stock (predicted), a few have been flagged (observed)",
+        "latency and error rates are normal"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-inventory-service",
+          "metric": "inventory_staleness_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-inventory-service",
+          "metric": "oversell_risk_count",
+          "predicate": "at_most",
+          "value": 0.5
+        }
+      ],
+      "developer_focus": "Which read path returns stale stock? Is there a lock or version check?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-inventory-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 240,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "race-condition correctness failure: only subtle staleness and risk counters show it",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-inventory-service",
+            "metric": "inventory_staleness_s",
+            "to": 300,
+            "shape": "ramp",
+            "ramp_s": 150
+          },
+          {
+            "service": "ii-inventory-service",
+            "metric": "oversell_risk_count",
+            "to": 9,
+            "shape": "ramp",
+            "ramp_s": 120,
+            "delay_s": 60
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.04,
+                "delay_s": 90
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F38",
+      "name": "Order-service partial failure",
+      "category": "business",
+      "description": "A subset of order requests fail (for example one product type) while health checks and latency stay normal.",
+      "risk_level": "medium",
+      "injector_type": "business.order_partial",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-order-service:order_failure_rate",
+        "ii-order-service:error_rate",
+        "ii-api-gateway:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-order-service:order_failure_rate",
+        "ii-order-service:error_rate",
+        "ii-api-gateway:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-order-service",
+        "fault": "Order-service partial failure",
+        "propagation": [
+          "ii-api-gateway",
+          "ii-frontend"
+        ]
+      },
+      "recovery": [
+        "find the failing order shape from the error logs and fix or roll back",
+        "use business-level health checks, not only a ping"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-order-service",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "about a third of order attempts fail in bursts; others succeed",
+        "the service passes its health check, hiding the failure"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "error_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which orders fail and what do they have in common?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-order-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "partial failure behind a healthy probe: a liveness check cannot see it",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-order-service",
+            "metric": "order_failure_rate",
+            "to": 0.3,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.5
+          },
+          {
+            "service": "ii-order-service",
+            "metric": "error_rate",
+            "to": 0.2,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.5
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.1,
+                "shape": "intermittent",
+                "period_s": 60,
+                "duty": 0.5,
+                "delay_s": 5
+              }
+            ],
+            "from": "ii-order-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F39",
+      "name": "Search/index lag",
+      "category": "business",
+      "description": "Search results lag behind the catalogue; new or changed products are missing or wrong.",
+      "risk_level": "low",
+      "injector_type": "business.index_lag",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-search-service:index_lag_s",
+        "ii-search-service:stale_search_result_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-search-service:index_lag_s",
+        "ii-search-service:stale_search_result_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-search-service",
+        "fault": "Search / index lag",
+        "propagation": []
+      },
+      "recovery": [
+        "restart or scale the indexer and let it catch up",
+        "rebuild the index if events were lost"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-search-service"
+      ],
+      "expected_priority": "LOW",
+      "response_target_minutes": 120,
+      "expected_impact": [
+        "search shows outdated catalogue data",
+        "ordering and browsing by category are unaffected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-search-service",
+          "metric": "index_lag_s",
+          "predicate": "at_most",
+          "value": 20
+        },
+        {
+          "service_id": "ii-search-service",
+          "metric": "stale_search_result_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is the indexer behind or are change events not arriving?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-search-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 330,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 1.0
+      },
+      "challenge": "low-severity, non-critical service: should not be escalated",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-search-service",
+            "metric": "index_lag_s",
+            "to": 900,
+            "shape": "ramp",
+            "ramp_s": 240
+          },
+          {
+            "service": "ii-search-service",
+            "metric": "stale_search_result_rate",
+            "to": 0.4,
+            "shape": "ramp",
+            "ramp_s": 180,
+            "delay_s": 60
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F40",
+      "name": "Notification storm",
+      "category": "business",
+      "description": "A feature flag in the worker sends a notification for every event; the notification service and queue are flooded.",
+      "risk_level": "low",
+      "injector_type": "config_change.notification_storm",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-notification-service:notifications_sent_per_s",
+        "ii-queue:queue_depth",
+        "ii-notification-service:cpu_percent"
+      ],
+      "expected_signal_chain": [
+        "ii-notification-service:notifications_sent_per_s",
+        "ii-queue:queue_depth",
+        "ii-notification-service:cpu_percent"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-worker",
+        "fault": "Notification storm",
+        "propagation": [
+          "ii-notification-service",
+          "ii-queue"
+        ]
+      },
+      "recovery": [
+        "turn the feature flag off",
+        "purge or de-duplicate queued notifications"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-worker",
+        "ii-notification-service",
+        "ii-queue"
+      ],
+      "expected_priority": "LOW",
+      "response_target_minutes": 120,
+      "expected_impact": [
+        "customers receive far too many notifications",
+        "the notification service is busy but core shopping is unaffected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-notification-service",
+          "metric": "notifications_sent_per_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-queue",
+          "metric": "queue_depth",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "What was enabled just before the rate jumped?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-worker"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0,
+        "allow_uncertain_rca": true
+      },
+      "challenge": "the amplified service is downstream of the real cause; only a change record points back to the worker",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-notification-service",
+            "metric": "notifications_sent_per_s",
+            "mult": 18,
+            "shape": "ramp",
+            "ramp_s": 45
+          },
+          {
+            "service": "ii-queue",
+            "metric": "queue_depth",
+            "to": 400,
+            "shape": "ramp",
+            "ramp_s": 90,
+            "delay_s": 30
+          },
+          {
+            "service": "ii-notification-service",
+            "metric": "cpu_percent",
+            "to": 80,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 30
+          }
+        ],
+        "change": {
+          "kind": "feature_flag",
+          "service": "ii-worker",
+          "lead_s": 120,
+          "actor": "flag-service",
+          "details": {
+            "summary": "notify_on_every_cart_update enabled"
+          }
+        }
+      }
+    }
+  ]
+}

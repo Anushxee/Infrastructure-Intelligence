@@ -1,0 +1,502 @@
+{
+ "F01": {
+  "alert_compression": 19.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F02": {
+  "alert_compression": 8.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F03": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "WRONG",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F04": {
+  "alert_compression": 2.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F05": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 60.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F06": {
+  "alert_compression": 10.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F07": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F08": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F09": {
+  "alert_compression": 13.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F10": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "CONFIDENT",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F11": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F12": {
+  "alert_compression": 17.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F13": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F14": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F15": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 45.0,
+  "priority_match": false,
+  "rca_outcome": "WRONG",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "REGRESSED"
+ },
+ "F16": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F17": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "WRONG",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F18": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F19": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "WRONG",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F20": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F21": {
+  "alert_compression": 8.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F22": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 15.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F23": {
+  "alert_compression": 1.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F24": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F25": {
+  "alert_compression": 8.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F26": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "WRONG",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "NOT_RECOVERED"
+ },
+ "F27": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 15.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F28": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F29": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F30": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F31": {
+  "alert_compression": 8.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F32": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F33": {
+  "alert_compression": 2.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F34": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F35": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F36": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F37": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F38": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F39": {
+  "alert_compression": 2.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F40": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F41": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F42": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F43": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 15.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F44": {
+  "alert_compression": 6.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F45": {
+  "alert_compression": 4.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F46": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F47": {
+  "alert_compression": 3.0,
+  "detection_latency_s": 60.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F48": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 15.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "VERIFIED"
+ },
+ "F49": {
+  "alert_compression": 2.0,
+  "detection_latency_s": 30.0,
+  "priority_match": false,
+  "rca_outcome": "ABSTAINED",
+  "rca_state": "UNCERTAIN",
+  "status": "COMPLETED",
+  "verdict": "PARTIAL",
+  "verification_state": "VERIFIED"
+ },
+ "F50": {
+  "alert_compression": 5.0,
+  "detection_latency_s": 30.0,
+  "priority_match": true,
+  "rca_outcome": "CORRECT",
+  "rca_state": "PLAUSIBLE",
+  "status": "COMPLETED",
+  "verdict": "PASS",
+  "verification_state": "NOT_RECOVERED"
+ }
+}

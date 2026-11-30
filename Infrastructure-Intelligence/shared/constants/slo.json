@@ -1,0 +1,11 @@
+{
+  "_comment": "Declared SLO thresholds used to decide whether an OBSERVED metric value is a breach. A metric without an entry here is never called an SLO breach. Values are assumptions for a controlled local environment, owner-editable.",
+  "version": 1,
+  "slos": {
+    "request_latency_ms": {"max": 500},
+    "error_rate": {"max": 0.05},
+    "http_5xx_rate": {"max": 0.05},
+    "probe_success": {"min": 1},
+    "probe_db_ok": {"min": 1}
+  }
+}

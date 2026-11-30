@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/evidence/claim.schema.json",
+  "title": "Claim",
+  "description": "A machine-checkable statement. It is only emittable when every evidence_ref resolves and the evidence ENTAILS the predicate (see EvidenceGraph.validate_claim). No free text.",
+  "type": "object",
+  "properties": {
+    "predicate": {
+      "type": "string",
+      "enum": [
+        "depends_on",
+        "anomalous",
+        "observed_metric",
+        "topology_changed",
+        "changed",
+        "injected",
+        "recovered",
+        "not_recovered",
+        "similar_to"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+      }
+    },
+    "provenance": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "predicate",
+    "subject",
+    "object",
+    "evidence_refs",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

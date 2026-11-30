@@ -1,0 +1,14 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000013",
+  "event_type": "COMMENT_ADDED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "incident-platform",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "comment_id": "00000000-0000-4000-8000-000000000091",
+    "author": "alice",
+    "body": "Pool wait time is up on product-service."
+  }
+}

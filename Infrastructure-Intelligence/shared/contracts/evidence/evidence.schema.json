@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/evidence/evidence.schema.json",
+  "title": "Evidence",
+  "type": "object",
+  "properties": {
+    "evidence_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "metric",
+        "topology_edge",
+        "topology_change",
+        "anomaly",
+        "log",
+        "trace",
+        "scenario_ground_truth",
+        "change_event",
+        "recovery_observation",
+        "historical_incident"
+      ]
+    },
+    "source_ref": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+    },
+    "provenance": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/provenance"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "weight": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "evidence_type",
+    "source_ref",
+    "provenance",
+    "summary",
+    "observed_at",
+    "weight",
+    "confidence",
+    "payload"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,144 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: appdb
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_POSTGRES_PORT:-15433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pm-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: pm-redis
+    restart: unless-stopped
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_REDIS_PORT:-16381}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pm-network
+
+  auth-service:
+    cpus: 1.0
+    mem_limit: 512m
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "python"
+    build: ./services/auth-service
+    container_name: pm-auth-service
+    restart: unless-stopped
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      DATABASE_URL: postgresql+psycopg2://appuser:apppassword@postgres:5432/appdb
+      JWT_SECRET: change-this-secret-in-production
+      JWT_EXPIRE_MINUTES: "60"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_AUTH_PORT:-18001}:8001"
+    networks:
+      - pm-network
+      - ii-platform
+
+  task-service:
+    cpus: 1.0
+    mem_limit: 512m
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "python"
+    build: ./services/task-service
+    container_name: pm-task-service
+    restart: unless-stopped
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      DATABASE_URL: postgresql+psycopg2://appuser:apppassword@postgres:5432/appdb
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_TASK_PORT:-18002}:8002"
+    networks:
+      - pm-network
+      - ii-platform
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: pm-notification-service
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis:6379
+      PORT: "8003"
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_NOTIFICATION_PORT:-18003}:8003"
+    networks:
+      - pm-network
+
+  api-gateway:
+    cpus: 1.0
+    mem_limit: 512m
+    labels:
+      ii.fault-injection.enabled: "true"
+      ii.fault-injection.runtime: "python"
+    build: ./services/api-gateway
+    container_name: pm-api-gateway
+    restart: unless-stopped
+    environment:
+      II_HTTP_FAULTS_ENABLED: ${II_HTTP_FAULTS_ENABLED:-0}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      AUTH_SERVICE_URL: http://auth-service:8001
+      TASK_SERVICE_URL: http://task-service:8002
+      NOTIFICATION_SERVICE_URL: http://notification-service:8003
+    depends_on:
+      - auth-service
+      - task-service
+      - notification-service
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_GATEWAY_PORT:-18010}:8000"
+    networks:
+      - pm-network
+      - ii-platform
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:${TASKFLOW_GATEWAY_PORT:-18010}
+    container_name: pm-frontend
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${TASKFLOW_FRONTEND_PORT:-13010}:3000"
+    networks:
+      - pm-network
+
+networks:
+  pm-network:
+    driver: bridge
+  ii-platform:
+    external: true
+
+volumes:
+  postgres-data:

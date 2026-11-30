@@ -1,0 +1,36 @@
+{
+  "_comment": "Task lifecycle (blueprint: assigned -> in progress -> blocked -> done). DONE is terminal. States that imply someone is working require an assignee. Setting an assignee on an OPEN task moves it to ASSIGNED; clearing the assignee of an ASSIGNED task returns it to OPEN. Invariant: a task is OPEN if and only if it has no assignee (also enforced by a database CHECK).",
+  "initial_unassigned": "OPEN",
+  "initial_assigned": "ASSIGNED",
+  "transitions": {
+    "OPEN": [
+      "ASSIGNED"
+    ],
+    "ASSIGNED": [
+      "OPEN",
+      "IN_PROGRESS",
+      "BLOCKED",
+      "DONE"
+    ],
+    "IN_PROGRESS": [
+      "ASSIGNED",
+      "BLOCKED",
+      "DONE"
+    ],
+    "BLOCKED": [
+      "IN_PROGRESS",
+      "ASSIGNED",
+      "DONE"
+    ],
+    "DONE": []
+  },
+  "requires_assignee": [
+    "ASSIGNED",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "DONE"
+  ],
+  "requires_no_assignee": [
+    "OPEN"
+  ]
+}

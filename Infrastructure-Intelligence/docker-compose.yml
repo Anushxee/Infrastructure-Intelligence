@@ -1,0 +1,133 @@
+name: ii-platform
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ii-platform-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ii}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ii-local-only-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-ii_dev}
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${II_POSTGRES_PORT:-15434}:5432"
+    volumes:
+      - ii-platform-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [ii-platform]
+
+  redis:
+    image: redis:7-alpine
+    container_name: ii-platform-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${II_REDIS_PORT:-16380}:6379"
+    volumes:
+      - ii-platform-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ii-platform]
+
+  discovery-agent:
+    profiles: ["discovery"]
+    build:
+      context: ./agents/discovery-agent
+      dockerfile: Dockerfile
+    image: infrastructure-intelligence-discovery-agent:local
+    container_name: ii-discovery-agent
+    restart: unless-stopped
+    # Host PID visibility is required for procfs discovery. Docker metadata is optional enrichment.
+    pid: host
+    volumes:
+      - ./agents/discovery-agent/agent/output:/app/output
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: ["python3", "agent/discovery_agent.py", "--interval", "${II_DISCOVERY_INTERVAL_S:-15}", "--pretty"]
+
+  otel-bridge:
+    build:
+      context: .
+      dockerfile: deploy/otel-bridge/Dockerfile
+    image: infrastructure-intelligence-otel-bridge:local
+    container_name: ii-otel-bridge
+    restart: unless-stopped
+    environment:
+      II_OTEL_API_URL: http://api:8000/v1/metrics
+      II_OTEL_TOKEN: ${II_OTEL_TOKEN:-dev-service-token-change-me-0001}
+      II_OTEL_SCRAPE_INTERVAL: ${II_OTEL_SCRAPE_INTERVAL:-15}
+      II_OTEL_TIMEOUT: ${II_OTEL_TIMEOUT:-3}
+      II_OTEL_SIGNING_KEY_ID: ${II_OTEL_SIGNING_KEY_ID:-}
+      II_OTEL_SIGNING_SECRET: ${II_OTEL_SIGNING_SECRET:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [ii-platform]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: infrastructure-intelligence-platform:local
+    container_name: ii-platform-api
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ii}:${POSTGRES_PASSWORD:-ii-local-only-change-me}@postgres:5432/${POSTGRES_DB:-ii_dev}
+      II_API_TOKENS: ${II_API_TOKENS:?Copy .env.example to .env and configure II_API_TOKENS}
+      REDIS_URL: redis://redis:6379/0
+      II_WS_POLL_SECONDS: ${II_WS_POLL_SECONDS:-2}
+      II_ACTIONS_MODE: ${II_ACTIONS_MODE:-dry_run}
+      II_SCENARIOS_DIR: /app/scenarios
+      II_UI_DIR: /app/frontend/incident-room
+      II_REQUIRE_SIGNED_ROLES: ${II_REQUIRE_SIGNED_ROLES:-}
+      II_RATE_READ: ${II_RATE_READ:-600}
+      II_RATE_WRITE: ${II_RATE_WRITE:-120}
+      II_RATE_INGEST: ${II_RATE_INGEST:-1200}
+      II_RATE_HEAVY: ${II_RATE_HEAVY:-30}
+      II_RATE_WS: ${II_RATE_WS:-300}
+      II_RATE_AUTHFAIL: ${II_RATE_AUTHFAIL:-20}
+      II_MAX_BODY_BYTES: ${II_MAX_BODY_BYTES:-1048576}
+      II_LIVE_DETECTION_ENABLED: ${II_LIVE_DETECTION_ENABLED:-true}
+      II_LIVE_DETECTION_INTERVAL_S: ${II_LIVE_DETECTION_INTERVAL_S:-15}
+      II_LIVE_RCA_ENABLED: ${II_LIVE_RCA_ENABLED:-true}
+      II_LIVE_RCA_INTERVAL_S: ${II_LIVE_RCA_INTERVAL_S:-15}
+      II_MODEL_DIR: /var/lib/ii/models
+      II_FAULT_INJECTION_ENABLED: ${II_FAULT_INJECTION_ENABLED:-false}
+      II_FAULT_INJECTION_ENV: ${II_FAULT_INJECTION_ENV:-production}
+      II_HTTP_FAULT_TOKEN: ${II_HTTP_FAULT_TOKEN:-}
+      II_DISCOVERY_OUTPUT_DIR: /app/discovery-output
+      II_TOPOLOGY_MAX_AGE_S: ${II_TOPOLOGY_MAX_AGE_S:-300}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${II_BIND_ADDRESS:-127.0.0.1}:${II_API_PORT:-18000}:8000"
+    volumes:
+      - ii-platform-models:/var/lib/ii/models
+      - ./agents/discovery-agent/agent/output:/app/discovery-output:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [ii-platform]
+
+networks:
+  ii-platform:
+    name: ii-platform
+    driver: bridge
+
+volumes:
+  ii-platform-postgres:
+  ii-platform-redis:
+  ii-platform-models:

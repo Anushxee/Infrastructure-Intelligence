@@ -1,0 +1,765 @@
+{
+  "_comment": "Metric registry. Canonical units + sanity ranges. Unknown (unregistered) metric names are accepted with a warning; registered ones are strictly validated. 'detector.bad_direction' (up|down|both) and 'min_abs_deviation' (in the metric's canonical unit) drive anomaly detection. Stage 14 added the scenario-world metrics (database, runtime, cache, queue, business, network/resource, state/time): additive only, existing entries unchanged.",
+  "schema_version": 1,
+  "metrics": {
+    "request_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {
+        "s": 1000,
+        "us": 0.001,
+        "ns": 1e-06
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 10
+      }
+    },
+    "request_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "both",
+        "min_abs_deviation": 1
+      }
+    },
+    "error_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {
+        "percent": 0.01,
+        "%": 0.01
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "http_5xx_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {
+        "percent": 0.01,
+        "%": 0.01
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "cpu_percent": {
+      "unit": "percent",
+      "min": 0,
+      "max": null,
+      "convert_from": {
+        "ratio": 100
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "memory_percent": {
+      "unit": "percent",
+      "min": 0,
+      "max": 100,
+      "convert_from": {
+        "ratio": 100
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "connection_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "queue_depth": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "probe_success": {
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "down",
+        "min_abs_deviation": 0.5
+      }
+    },
+    "probe_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {
+        "s": 1000
+      },
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 10
+      }
+    },
+    "probe_http_status": {
+      "unit": "code",
+      "min": 0,
+      "max": 999,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 100
+      }
+    },
+    "probe_db_ok": {
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "down",
+        "min_abs_deviation": 0.5
+      }
+    },
+    "db_pool_in_use_ratio": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "db_pool_wait_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20
+      }
+    },
+    "db_lock_wait_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20
+      }
+    },
+    "db_deadlocks_per_min": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "db_query_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 15
+      }
+    },
+    "db_write_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 15
+      }
+    },
+    "db_qps": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20
+      }
+    },
+    "db_connection_errors_per_min": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "hot_partition_share": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "replica_lag_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "stale_read_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "disk_used_percent": {
+      "unit": "percent",
+      "min": 0,
+      "max": 100,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 3
+      }
+    },
+    "disk_io_wait_percent": {
+      "unit": "percent",
+      "min": 0,
+      "max": 100,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "wal_size_mb": {
+      "unit": "MB",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 50
+      }
+    },
+    "thread_pool_utilization": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "gc_pause_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20
+      }
+    },
+    "retry_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.05
+      }
+    },
+    "timeout_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "circuit_breaker_open": {
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.5
+      }
+    },
+    "fallback_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.05
+      }
+    },
+    "payload_bytes_avg": {
+      "unit": "bytes",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20000
+      }
+    },
+    "parse_error_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "fanout_branch_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 20
+      }
+    },
+    "cache_miss_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "redis_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "evicted_keys_per_s": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "hot_key_share": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "cache_item_age_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 30
+      }
+    },
+    "cache_error_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "consumer_lag_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "messages_processed_per_s": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "down",
+        "min_abs_deviation": 5
+      }
+    },
+    "messages_published_per_s": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "redelivery_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "dead_letter_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "duplicate_delivery_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "out_of_order_events": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "partition_lag_skew": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.1
+      }
+    },
+    "payment_failure_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "payment_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 50
+      }
+    },
+    "payment_callback_delay_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "pending_payment_orders": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "duplicate_payment_attempts": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "inventory_staleness_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 10
+      }
+    },
+    "oversell_risk_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "order_failure_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "index_lag_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "stale_search_result_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "notifications_sent_per_s": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "network_latency_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 5
+      }
+    },
+    "packet_loss_ratio": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.01
+      }
+    },
+    "connection_resets_per_min": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "connection_timeouts_per_min": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 2
+      }
+    },
+    "dns_failure_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    },
+    "cpu_throttled_ratio": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.05
+      }
+    },
+    "swap_used_percent": {
+      "unit": "percent",
+      "min": 0,
+      "max": 100,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 3
+      }
+    },
+    "oom_kill_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "state_divergence_count": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "stale_state_age_s": {
+      "unit": "s",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 10
+      }
+    },
+    "clock_offset_abs_ms": {
+      "unit": "ms",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 50
+      }
+    },
+    "timestamp_order_violations": {
+      "unit": "count",
+      "min": 0,
+      "max": null,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 1
+      }
+    },
+    "connection_error_rate": {
+      "unit": "ratio",
+      "min": 0,
+      "max": 1,
+      "convert_from": {},
+      "detector": {
+        "bad_direction": "up",
+        "min_abs_deviation": 0.02
+      }
+    }
+  },
+  "aliases": {
+    "http.server.request.duration": "request_latency_ms",
+    "http.server.duration": "request_latency_ms"
+  },
+  "limits": {
+    "max_labels": 8,
+    "max_label_value_length": 128,
+    "max_points_per_series": 2000,
+    "max_age_seconds": 86400,
+    "late_tolerance_seconds": 60,
+    "future_skew_seconds": 60,
+    "stale_after_intervals": 3
+  }
+}

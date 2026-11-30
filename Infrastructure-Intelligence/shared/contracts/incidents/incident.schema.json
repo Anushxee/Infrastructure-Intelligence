@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/incidents/incident.schema.json",
+  "title": "Incident",
+  "type": "object",
+  "properties": {
+    "incident_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/incidents/incident_status.schema.json"
+    },
+    "priority": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/priority"
+    },
+    "created_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "updated_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "resolved_at": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "detected_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "response_target_minutes": {
+      "type": "integer",
+      "enum": [
+        10,
+        30,
+        120
+      ]
+    },
+    "response_deadline": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "affected_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      },
+      "uniqueItems": true
+    },
+    "primary_suspect": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "priority_source": {
+      "type": "string",
+      "enum": [
+        "provisional_anomaly_severity",
+        "impact_analysis",
+        "manual"
+      ]
+    },
+    "priority_rationale": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "last_sequence": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "incident_id",
+    "title",
+    "status",
+    "priority",
+    "created_at",
+    "updated_at",
+    "affected_services",
+    "primary_suspect",
+    "confidence",
+    "version"
+  ],
+  "additionalProperties": false
+}

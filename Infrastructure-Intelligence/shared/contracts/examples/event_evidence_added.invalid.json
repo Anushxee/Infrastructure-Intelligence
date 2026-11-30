@@ -1,0 +1,19 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000031",
+  "event_type": "EVIDENCE_ADDED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "evidence_id": "00000000-0000-4000-8000-000000000020",
+    "evidence_type": "topology_edge",
+    "source_ref": "ii-product-service->ii-postgres:5432",
+    "summary": "ii-product-service holds 12 ESTABLISHED tcp connections to ii-postgres:5432",
+    "observed_at": "2026-10-03T08:00:00Z",
+    "weight": 0.8,
+    "confidence": null,
+    "payload": {}
+  }
+}

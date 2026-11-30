@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/action_executed.schema.json",
+  "title": "ACTION_EXECUTED payload",
+  "type": "object",
+  "properties": {
+    "action_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "RUN_HEALTH_CHECK",
+        "RESTART_SERVICE",
+        "RESTART_DATABASE",
+        "FLUSH_CACHE"
+      ]
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCEEDED",
+        "FAILED"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "dry_run"
+      ]
+    },
+    "effects_applied": {
+      "type": "boolean"
+    },
+    "executed_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "action_id",
+    "action_type",
+    "parameters",
+    "status",
+    "mode",
+    "effects_applied",
+    "executed_by",
+    "duration_ms",
+    "summary",
+    "error"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,13 @@
+# Runtime dependencies of the Incident Platform API (free / open source only). Python >= 3.12, PostgreSQL 16, Redis >= 6 (optional: without it clients poll the DB).
+fastapi>=0.110
+uvicorn>=0.29
+websockets>=12            # WebSocket transport for uvicorn
+psycopg[binary]>=3.1
+psycopg_pool>=3.2
+jsonschema>=4.21
+referencing>=0.30
+redis>=5                  # Pub/Sub wake-ups (Stage 11); the platform works, degraded to DB polling, if Redis is absent
+
+# Backend Isolation Forest anomaly analysis
+scikit-learn>=1.4
+joblib>=1.3

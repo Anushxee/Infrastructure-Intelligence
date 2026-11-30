@@ -1,0 +1,406 @@
+{
+  "_comment": "Index of scenario definitions; must match them exactly (checked at load).",
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "scenario_id": "F01",
+      "name": "Connection-pool exhaustion",
+      "category": "database",
+      "injector_type": "database.pool_exhaustion",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F02",
+      "name": "Lock contention / deadlock",
+      "category": "database",
+      "injector_type": "database.lock_contention",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F03",
+      "name": "Slow-query regression",
+      "category": "database",
+      "injector_type": "config_change.query_regression",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F04",
+      "name": "Read-replica lag",
+      "category": "database",
+      "injector_type": "database.replica_lag",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F05",
+      "name": "Storage saturation",
+      "category": "database",
+      "injector_type": "database.storage_saturation",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F06",
+      "name": "Connection refusal",
+      "category": "database",
+      "injector_type": "database.connection_refusal",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F07",
+      "name": "WAL/log pressure",
+      "category": "database",
+      "injector_type": "database.wal_pressure",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F08",
+      "name": "Clock skew",
+      "category": "database",
+      "injector_type": "distributed_state.clock_skew",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F09",
+      "name": "Failover + stale topology",
+      "category": "database",
+      "injector_type": "database.failover",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F10",
+      "name": "Hot partition / key skew",
+      "category": "database",
+      "injector_type": "database.hot_partition",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F11",
+      "name": "Endpoint latency",
+      "category": "api",
+      "injector_type": "api.latency",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F12",
+      "name": "5xx burst",
+      "category": "api",
+      "injector_type": "api.error_burst",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F13",
+      "name": "Timeout mismatch",
+      "category": "api",
+      "injector_type": "config_change.timeout_mismatch",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F14",
+      "name": "Thread/goroutine starvation",
+      "category": "api",
+      "injector_type": "api.thread_starvation",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F15",
+      "name": "Memory leak",
+      "category": "api",
+      "injector_type": "resource.memory_leak",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F16",
+      "name": "Circuit breaker opens",
+      "category": "api",
+      "injector_type": "api.circuit_breaker",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F17",
+      "name": "Retry amplification",
+      "category": "api",
+      "injector_type": "api.retry_storm",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F18",
+      "name": "Payload explosion",
+      "category": "api",
+      "injector_type": "api.payload_growth",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F19",
+      "name": "Schema incompatibility",
+      "category": "api",
+      "injector_type": "config_change.schema_mismatch",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F20",
+      "name": "Slow dependency fan-out",
+      "category": "api",
+      "injector_type": "api.fanout_latency",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F21",
+      "name": "Redis unavailable",
+      "category": "redis_queue",
+      "injector_type": "cache.unavailable",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F22",
+      "name": "Cache stampede",
+      "category": "redis_queue",
+      "injector_type": "cache.stampede",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F23",
+      "name": "Stale cache",
+      "category": "redis_queue",
+      "injector_type": "cache.stale_data",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F24",
+      "name": "Hot-key concentration",
+      "category": "redis_queue",
+      "injector_type": "cache.hot_key",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F25",
+      "name": "Eviction storm",
+      "category": "redis_queue",
+      "injector_type": "cache.eviction_storm",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F26",
+      "name": "Worker backlog",
+      "category": "redis_queue",
+      "injector_type": "queue.worker_backlog",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F27",
+      "name": "Poison message",
+      "category": "redis_queue",
+      "injector_type": "queue.poison_message",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F28",
+      "name": "Duplicate delivery",
+      "category": "redis_queue",
+      "injector_type": "queue.duplicate_delivery",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F29",
+      "name": "Out-of-order events",
+      "category": "redis_queue",
+      "injector_type": "queue.out_of_order",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F30",
+      "name": "Queue partition imbalance",
+      "category": "redis_queue",
+      "injector_type": "queue.partition_imbalance",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F31",
+      "name": "Payment timeout",
+      "category": "business",
+      "injector_type": "business.payment_timeout",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F32",
+      "name": "Payment partial outage",
+      "category": "business",
+      "injector_type": "business.payment_partial",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F33",
+      "name": "Delayed payment callback",
+      "category": "business",
+      "injector_type": "business.callback_delay",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F34",
+      "name": "Duplicate payment request",
+      "category": "business",
+      "injector_type": "business.duplicate_payment",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F35",
+      "name": "Payment latency degradation",
+      "category": "business",
+      "injector_type": "business.payment_latency",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F36",
+      "name": "Inventory unavailable",
+      "category": "business",
+      "injector_type": "business.inventory_unavailable",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F37",
+      "name": "Inventory stale-read race",
+      "category": "business",
+      "injector_type": "business.stale_read_race",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F38",
+      "name": "Order-service partial failure",
+      "category": "business",
+      "injector_type": "business.order_partial",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F39",
+      "name": "Search/index lag",
+      "category": "business",
+      "injector_type": "business.index_lag",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F40",
+      "name": "Notification storm",
+      "category": "business",
+      "injector_type": "config_change.notification_storm",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F41",
+      "name": "API↔DB latency",
+      "category": "network_resource_distributed",
+      "injector_type": "network.edge_latency",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F42",
+      "name": "Packet loss",
+      "category": "network_resource_distributed",
+      "injector_type": "network.packet_loss",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F43",
+      "name": "Connection resets",
+      "category": "network_resource_distributed",
+      "injector_type": "network.connection_resets",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F44",
+      "name": "DNS failure",
+      "category": "network_resource_distributed",
+      "injector_type": "network.dns_failure",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F45",
+      "name": "One-way network partition",
+      "category": "network_resource_distributed",
+      "injector_type": "network.partition",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F46",
+      "name": "CPU saturation",
+      "category": "network_resource_distributed",
+      "injector_type": "resource.cpu_saturation",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F47",
+      "name": "Memory/OOM risk",
+      "category": "network_resource_distributed",
+      "injector_type": "resource.oom_risk",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F48",
+      "name": "Bad configuration rollout",
+      "category": "network_resource_distributed",
+      "injector_type": "config_change.bad_rollout",
+      "classification": "nimbus-real",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F49",
+      "name": "Realtime stale state / split-brain",
+      "category": "network_resource_distributed",
+      "injector_type": "distributed_state.split_brain",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    },
+    {
+      "scenario_id": "F50",
+      "name": "Partial recovery / regression",
+      "category": "network_resource_distributed",
+      "injector_type": "recovery_regression.partial_recovery",
+      "classification": "simulated",
+      "execution_mode": "simulated"
+    }
+  ]
+}

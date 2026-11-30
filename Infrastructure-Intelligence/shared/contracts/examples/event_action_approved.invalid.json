@@ -1,0 +1,18 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000131",
+  "event_type": "ACTION_APPROVED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:10:00Z",
+  "producer": "incident-platform",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "action_id": "00000000-0000-4000-8000-000000000a01",
+    "action_type": "RESTART_SERVICE",
+    "risk_level": "medium",
+    "approved_by": "",
+    "requested_by": "alice",
+    "approval_policy": "two-person-admin",
+    "expires_at": "2026-10-03T08:25:00Z"
+  }
+}

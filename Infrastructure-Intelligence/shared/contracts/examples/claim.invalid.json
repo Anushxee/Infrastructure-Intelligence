@@ -1,0 +1,7 @@
+{
+  "predicate": "depends_on",
+  "subject": "ii-product-service",
+  "object": "ii-postgres",
+  "evidence_refs": [],
+  "provenance": "observed"
+}

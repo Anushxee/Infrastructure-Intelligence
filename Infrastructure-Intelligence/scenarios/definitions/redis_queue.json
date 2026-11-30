@@ -1,0 +1,1505 @@
+{
+  "_comment": "Declarative scenario contracts (Stage 14). Validated at load time by ii_scenarios.contract. ground_truth is read ONLY by evaluation, never by detection, correlation, RCA or impact.",
+  "scenarios": [
+    {
+      "scenario_id": "F21",
+      "name": "Redis unavailable",
+      "category": "redis_queue",
+      "description": "The cache stops answering. Dependants fall back to the database, which takes the load.",
+      "risk_level": "medium",
+      "injector_type": "cache.unavailable",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-redis:probe_success",
+        "ii-postgres:db_qps",
+        "ii-product-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-redis:probe_success",
+        "ii-postgres:db_qps",
+        "ii-product-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-redis",
+        "fault": "Redis unavailable",
+        "propagation": [
+          "ii-postgres",
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "restore the cache service",
+        "expect a warm-up period of elevated misses"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-redis",
+        "ii-postgres",
+        "ii-product-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "every cache read misses; product reads hit the database",
+        "the database sees roughly 3x its normal query rate"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-redis",
+          "metric": "probe_success",
+          "predicate": "at_least",
+          "value": 1
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_qps",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is the cache process down or only unreachable? Watch the database while the cache warms up.",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-redis"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "cause is a dependency of the loud services, and the secondary load lands on a different service (the database)",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-redis",
+            "metric": "probe_success",
+            "shape": "step",
+            "to": 0
+          },
+          {
+            "service": "ii-redis",
+            "metric": "cache_error_rate",
+            "shape": "step",
+            "to": 1.0
+          },
+          {
+            "service": "ii-redis",
+            "metric": "cache_miss_rate",
+            "shape": "step",
+            "to": 1.0
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-postgres",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "db_qps",
+                "mult": 3.5,
+                "delay_s": 10
+              },
+              {
+                "metric": "db_query_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 60,
+                  "offset": 0
+                },
+                "delay_s": 25
+              }
+            ]
+          },
+          {
+            "from": "ii-redis",
+            "direction": "dependents",
+            "max_hops": 1,
+            "delay_s_per_hop": 10,
+            "attenuation": 0.9,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 700,
+                  "offset": 0
+                },
+                "delay_s": 20
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F22",
+      "name": "Cache stampede",
+      "category": "redis_queue",
+      "description": "Hot keys expire together; every request misses and hits the database at once, then it settles.",
+      "risk_level": "medium",
+      "injector_type": "cache.stampede",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-redis:cache_miss_rate",
+        "ii-postgres:db_qps",
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-redis:cache_miss_rate",
+        "ii-postgres:db_qps",
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-redis",
+        "fault": "Cache stampede",
+        "propagation": [
+          "ii-postgres",
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "add jitter to TTLs and request coalescing for hot keys",
+        "warm the cache before opening traffic"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-redis",
+        "ii-postgres",
+        "ii-product-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "product browsing slows sharply for a couple of minutes",
+        "the database sees about 4x its normal query rate"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-redis",
+          "metric": "cache_miss_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_qps",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which keys expired together? Is there request coalescing?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-redis"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "transient fault on a healthy-looking cache: the cache process never goes down, only its hit rate collapses",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-redis",
+            "metric": "cache_miss_rate",
+            "to": 0.92,
+            "shape": "spike",
+            "width_s": 105
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-postgres",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "db_qps",
+                "mult": 4.5,
+                "shape": "spike",
+                "width_s": 120,
+                "delay_s": 10
+              },
+              {
+                "metric": "db_query_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 100,
+                  "offset": 0
+                },
+                "shape": "spike",
+                "width_s": 120,
+                "delay_s": 25
+              },
+              {
+                "metric": "db_pool_in_use_ratio",
+                "to": 0.85,
+                "shape": "spike",
+                "width_s": 120,
+                "delay_s": 25
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 650,
+                  "offset": 0
+                },
+                "shape": "spike",
+                "width_s": 120,
+                "delay_s": 30
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F23",
+      "name": "Stale cache",
+      "category": "redis_queue",
+      "description": "Cache entries stop expiring; clients read data that is hours old. Nothing is slow or failing.",
+      "risk_level": "low",
+      "injector_type": "cache.stale_data",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-redis:cache_item_age_s"
+      ],
+      "expected_signal_chain": [
+        "ii-redis:cache_item_age_s"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-redis",
+        "fault": "Stale cache",
+        "propagation": []
+      },
+      "recovery": [
+        "fix the invalidation path (missed events or TTL change) and flush the affected keys",
+        "add a maximum age to cached entries"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-redis"
+      ],
+      "expected_priority": "LOW",
+      "response_target_minutes": 120,
+      "expected_impact": [
+        "some pages show outdated data; no user-visible error",
+        "only a single weak signal exists, so the cause cannot be proven from telemetry alone"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-redis",
+          "metric": "cache_item_age_s",
+          "predicate": "at_most",
+          "value": 300
+        }
+      ],
+      "developer_focus": "Why did invalidation stop? Did a TTL or key-naming change ship?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-redis"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN"
+        ],
+        "min_detect": 1,
+        "max_detection_latency_s": 330,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 1.0,
+        "allow_uncertain_rca": true
+      },
+      "challenge": "silent correctness fault with one weak signal: uncertainty is the honest answer",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-redis",
+            "metric": "cache_item_age_s",
+            "to": 3600,
+            "shape": "ramp",
+            "ramp_s": 240
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F24",
+      "name": "Hot-key concentration",
+      "category": "redis_queue",
+      "description": "One key takes most of the traffic and saturates the single-threaded cache.",
+      "risk_level": "medium",
+      "injector_type": "cache.hot_key",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-redis:hot_key_share",
+        "ii-redis:redis_latency_ms",
+        "ii-redis:cpu_percent",
+        "ii-product-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-redis:hot_key_share",
+        "ii-redis:redis_latency_ms",
+        "ii-redis:cpu_percent",
+        "ii-product-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-redis",
+        "fault": "Hot-key concentration",
+        "propagation": [
+          "ii-inventory-service",
+          "ii-product-service",
+          "ii-realtime-hub"
+        ]
+      },
+      "recovery": [
+        "split or replicate the hot key, add a local cache in front of it",
+        "identify the caller generating the traffic"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-redis",
+        "ii-inventory-service",
+        "ii-product-service",
+        "ii-realtime-hub"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "every cache read slows to about 20x its normal latency",
+        "services that read the cache inherit the slowness"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-redis",
+          "metric": "hot_key_share",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-redis",
+          "metric": "redis_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which key is hot (MONITOR / hot-key stats)? Who reads it?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-redis"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "saturation of a shared dependency by one key: aggregate load is normal",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-redis",
+            "metric": "hot_key_share",
+            "to": 0.8,
+            "shape": "ramp",
+            "ramp_s": 45
+          },
+          {
+            "service": "ii-redis",
+            "metric": "redis_latency_ms",
+            "to": 25,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 20
+          },
+          {
+            "service": "ii-redis",
+            "metric": "cpu_percent",
+            "to": 85,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 20
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 1,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 450,
+                  "offset": 0
+                },
+                "delay_s": 20
+              }
+            ],
+            "from": "ii-redis",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F25",
+      "name": "Eviction storm",
+      "category": "redis_queue",
+      "description": "Cache memory is full; keys are evicted rapidly, the miss rate soars and the database absorbs the load. The cache is up.",
+      "risk_level": "medium",
+      "injector_type": "cache.eviction_storm",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-redis:memory_percent",
+        "ii-redis:evicted_keys_per_s",
+        "ii-redis:cache_miss_rate",
+        "ii-postgres:db_qps",
+        "ii-product-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-redis:memory_percent",
+        "ii-redis:evicted_keys_per_s",
+        "ii-redis:cache_miss_rate",
+        "ii-postgres:db_qps",
+        "ii-product-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-redis",
+        "fault": "Eviction storm",
+        "propagation": [
+          "ii-postgres",
+          "ii-inventory-service",
+          "ii-product-service",
+          "ii-realtime-hub"
+        ]
+      },
+      "recovery": [
+        "raise the cache memory or reduce key volume/TTLs",
+        "find what started storing so much (a new key space)"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-redis",
+        "ii-postgres",
+        "ii-inventory-service",
+        "ii-product-service",
+        "ii-realtime-hub"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "the cache stops helping and the database load roughly doubles",
+        "product browsing degrades"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-redis",
+          "metric": "evicted_keys_per_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-redis",
+          "metric": "cache_miss_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_qps",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "What filled the memory? Which key space grew?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-redis"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "the cache is reachable and passing health checks, yet effectively broken; the cause is memory, not availability",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-redis",
+            "metric": "memory_percent",
+            "to": 98,
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-redis",
+            "metric": "evicted_keys_per_s",
+            "to": 900,
+            "delay_s": 30
+          },
+          {
+            "service": "ii-redis",
+            "metric": "cache_miss_rate",
+            "to": 0.65,
+            "shape": "ramp",
+            "ramp_s": 45,
+            "delay_s": 45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-postgres",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "db_qps",
+                "mult": 2.4,
+                "delay_s": 60
+              },
+              {
+                "metric": "db_query_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 55,
+                  "offset": 0
+                },
+                "delay_s": 75
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "dependents",
+            "max_hops": 1,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 450,
+                  "offset": 0
+                },
+                "delay_s": 70
+              }
+            ],
+            "from": "ii-redis",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F26",
+      "name": "Worker backlog",
+      "category": "redis_queue",
+      "description": "The worker slows down; the queue backlog grows. After the worker is fixed the backlog takes a long time to drain, so recovery is not complete at the verification horizon.",
+      "risk_level": "medium",
+      "injector_type": "queue.worker_backlog",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-worker:messages_processed_per_s",
+        "ii-worker:request_latency_ms",
+        "ii-queue:queue_depth",
+        "ii-queue:consumer_lag_s"
+      ],
+      "expected_signal_chain": [
+        "ii-worker:messages_processed_per_s",
+        "ii-worker:request_latency_ms",
+        "ii-queue:queue_depth",
+        "ii-queue:consumer_lag_s"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-worker",
+        "fault": "Worker backlog",
+        "propagation": [
+          "ii-queue"
+        ]
+      },
+      "recovery": [
+        "fix or scale the worker",
+        "keep the incident open until the backlog has drained"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-worker",
+        "ii-queue"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "asynchronous work (emails, fulfilment) is delayed by minutes",
+        "customer-facing requests are unaffected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-worker",
+          "metric": "messages_processed_per_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-queue",
+          "metric": "queue_depth",
+          "predicate": "at_most",
+          "value": 40
+        }
+      ],
+      "developer_focus": "Why did throughput fall (CPU, slow dependency, a long job)? How long will the backlog take to drain?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-worker"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "not_verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0,
+        "ground_truth_note": "verification must NOT pass while queue_depth and consumer_lag remain elevated"
+      },
+      "challenge": "incomplete recovery by design: the worker is back but the backlog persists, so verification must stay open",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-worker",
+            "metric": "messages_processed_per_s",
+            "to": {
+              "param": "severity",
+              "scale": 10,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 30
+          },
+          {
+            "service": "ii-worker",
+            "metric": "request_latency_ms",
+            "to": 1500,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 10
+          },
+          {
+            "service": "ii-queue",
+            "metric": "queue_depth",
+            "to": 1500,
+            "shape": "ramp",
+            "ramp_s": 240,
+            "delay_s": 30,
+            "persist_after_recovery": true
+          },
+          {
+            "service": "ii-queue",
+            "metric": "consumer_lag_s",
+            "to": 240,
+            "shape": "ramp",
+            "ramp_s": 240,
+            "delay_s": 30,
+            "persist_after_recovery": true
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F27",
+      "name": "Poison message",
+      "category": "redis_queue",
+      "description": "One malformed message crashes the consumer repeatedly; the queue head is blocked and the dead-letter count grows.",
+      "risk_level": "medium",
+      "injector_type": "queue.poison_message",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-worker:error_rate",
+        "ii-queue:redelivery_rate",
+        "ii-queue:dead_letter_count",
+        "ii-queue:consumer_lag_s"
+      ],
+      "expected_signal_chain": [
+        "ii-worker:error_rate",
+        "ii-queue:redelivery_rate",
+        "ii-queue:dead_letter_count",
+        "ii-queue:consumer_lag_s"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-queue",
+        "fault": "Poison message",
+        "propagation": [
+          "ii-worker"
+        ]
+      },
+      "recovery": [
+        "move the poison message to a dead-letter queue",
+        "add validation so malformed messages are rejected instead of crashing the consumer"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-queue",
+        "ii-worker"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "queued work behind the poison message is blocked or delayed",
+        "the worker crash-loops"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-worker",
+          "metric": "error_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-queue",
+          "metric": "dead_letter_count",
+          "predicate": "at_most",
+          "value": 1
+        }
+      ],
+      "developer_focus": "Which message ID is being redelivered? What is wrong with its payload?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-queue"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "the loud service (the worker) is the victim; the cause sits in what it consumes",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-worker",
+            "metric": "error_rate",
+            "to": 0.6,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.6
+          },
+          {
+            "service": "ii-queue",
+            "metric": "redelivery_rate",
+            "to": 0.5,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.6,
+            "delay_s": 5
+          },
+          {
+            "service": "ii-queue",
+            "metric": "dead_letter_count",
+            "to": 6,
+            "shape": "ramp",
+            "ramp_s": 150,
+            "delay_s": 60
+          },
+          {
+            "service": "ii-queue",
+            "metric": "consumer_lag_s",
+            "to": 60,
+            "shape": "ramp",
+            "ramp_s": 150,
+            "delay_s": 45
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F28",
+      "name": "Duplicate delivery",
+      "category": "redis_queue",
+      "description": "The queue delivers messages more than once; consumers that are not idempotent apply side effects twice.",
+      "risk_level": "medium",
+      "injector_type": "queue.duplicate_delivery",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-queue:duplicate_delivery_count",
+        "ii-queue:redelivery_rate",
+        "ii-worker:duplicate_delivery_count",
+        "ii-order-service:duplicate_payment_attempts"
+      ],
+      "expected_signal_chain": [
+        "ii-queue:duplicate_delivery_count",
+        "ii-queue:redelivery_rate",
+        "ii-worker:duplicate_delivery_count",
+        "ii-order-service:duplicate_payment_attempts"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-queue",
+        "fault": "Duplicate delivery",
+        "propagation": [
+          "ii-worker",
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "fix the broker acknowledgement/visibility-timeout setting",
+        "make consumers idempotent with a dedupe key; reconcile affected payments"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-queue",
+        "ii-worker",
+        "ii-order-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "customers can be charged or emailed twice",
+        "no latency or availability signal: a money-correctness failure"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-queue",
+          "metric": "duplicate_delivery_count",
+          "predicate": "at_most",
+          "value": 1
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "duplicate_payment_attempts",
+          "predicate": "at_most",
+          "value": 0.5
+        }
+      ],
+      "developer_focus": "Why are acknowledgements being lost or late? Which consumer applied effects twice?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-queue"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "correctness failure with business impact and no performance symptoms",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-queue",
+            "metric": "duplicate_delivery_count",
+            "to": {
+              "param": "severity",
+              "scale": 45,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-queue",
+            "metric": "redelivery_rate",
+            "to": 0.25,
+            "delay_s": 15
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-worker",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "duplicate_delivery_count",
+                "to": {
+                  "param": "severity",
+                  "scale": 40,
+                  "offset": 0
+                },
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "duplicate_payment_attempts",
+                "to": 6,
+                "delay_s": 40
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F29",
+      "name": "Out-of-order events",
+      "category": "redis_queue",
+      "description": "Events arrive out of order; consumers apply updates in the wrong sequence and orders get stuck pending.",
+      "risk_level": "medium",
+      "injector_type": "queue.out_of_order",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-queue:out_of_order_events",
+        "ii-worker:out_of_order_events",
+        "ii-worker:error_rate",
+        "ii-order-service:pending_payment_orders"
+      ],
+      "expected_signal_chain": [
+        "ii-queue:out_of_order_events",
+        "ii-worker:out_of_order_events",
+        "ii-worker:error_rate",
+        "ii-order-service:pending_payment_orders"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-queue",
+        "fault": "Out-of-order events",
+        "propagation": [
+          "ii-worker",
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "restore ordering (single partition per key, sequence numbers) and replay the affected events",
+        "make consumers tolerate reordering"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-queue",
+        "ii-worker",
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "some orders stay 'pending' because a later event was applied first",
+        "no outage, but an operations backlog builds"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-queue",
+          "metric": "out_of_order_events",
+          "predicate": "at_most",
+          "value": 1
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "pending_payment_orders",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which partition/key lost ordering? Did consumer parallelism change?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-queue"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "ordering/consistency failure whose business symptom (stuck orders) appears two hops away",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-queue",
+            "metric": "out_of_order_events",
+            "to": {
+              "param": "severity",
+              "scale": 30,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-worker",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "out_of_order_events",
+                "to": {
+                  "param": "severity",
+                  "scale": 28,
+                  "offset": 0
+                },
+                "delay_s": 15
+              },
+              {
+                "metric": "error_rate",
+                "to": 0.1,
+                "delay_s": 40
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "pending_payment_orders",
+                "to": {
+                  "param": "severity",
+                  "scale": 18,
+                  "offset": 0
+                },
+                "shape": "ramp",
+                "ramp_s": 90,
+                "delay_s": 45
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F30",
+      "name": "Queue partition imbalance",
+      "category": "redis_queue",
+      "description": "One partition receives most messages; its consumer lags while the others idle.",
+      "risk_level": "low",
+      "injector_type": "queue.partition_imbalance",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-queue:partition_lag_skew",
+        "ii-queue:consumer_lag_s",
+        "ii-worker:messages_processed_per_s"
+      ],
+      "expected_signal_chain": [
+        "ii-queue:partition_lag_skew",
+        "ii-queue:consumer_lag_s",
+        "ii-worker:messages_processed_per_s"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-queue",
+        "fault": "Queue partition imbalance",
+        "propagation": [
+          "ii-worker"
+        ]
+      },
+      "recovery": [
+        "rebalance partitions or fix the partition-key choice",
+        "add consumers for the hot partition"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-queue",
+        "ii-worker"
+      ],
+      "expected_priority": "LOW",
+      "response_target_minutes": 120,
+      "expected_impact": [
+        "a slice of asynchronous work is delayed",
+        "overall throughput drops only slightly"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-queue",
+          "metric": "partition_lag_skew",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-queue",
+          "metric": "consumer_lag_s",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which partition key is skewed? Is one consumer slower than the rest?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-queue"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "partial, low-severity degradation: should not be over-prioritised",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-queue",
+            "metric": "partition_lag_skew",
+            "to": 0.85,
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-queue",
+            "metric": "consumer_lag_s",
+            "to": 40,
+            "shape": "ramp",
+            "ramp_s": 120,
+            "delay_s": 45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-worker",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "messages_processed_per_s",
+                "to": 36,
+                "delay_s": 45
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/impact_result.schema.json",
+  "title": "IMPACT_RESULT payload",
+  "type": "object",
+  "properties": {
+    "priority": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/priority"
+    },
+    "response_target_minutes": {
+      "type": "integer",
+      "enum": [
+        10,
+        30,
+        120
+      ]
+    },
+    "affected_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      }
+    },
+    "customer_path": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "blast_radius": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+    },
+    "business_capability": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "priority_rationale": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "observed_impact": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "description",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "predicted_impact": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "priority",
+    "response_target_minutes",
+    "affected_services",
+    "customer_path",
+    "blast_radius",
+    "business_capability",
+    "priority_rationale"
+  ],
+  "additionalProperties": false
+}

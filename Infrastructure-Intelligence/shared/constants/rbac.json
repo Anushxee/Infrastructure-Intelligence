@@ -1,0 +1,81 @@
+{
+  "_comment": "Server-side RBAC (blueprint: Viewer / Responder / Admin). 'service' is a machine role for intelligence producers (D-38). Frontend visibility is never authorization: every endpoint checks this table. Stage 13: action:approve is admin only, and the approver must also differ from the requester for medium/high risk. 'service' (intelligence producers) and AI can never request/approve/execute. Stage 14: scenario:run and scenario:recover are admin only (a run injects a controlled, bounded, simulated fault); 'service' can never start a run. Stage 22: security:read (the security-event feed) is admin only. Real fault injection is a separate admin-only capability against an explicit non-production Nimbus allowlist; scenario:run remains simulated.",
+  "roles": [
+    "viewer",
+    "responder",
+    "admin",
+    "service"
+  ],
+  "permissions": {
+    "incident:read": [
+      "viewer",
+      "responder",
+      "admin"
+    ],
+    "incident:create": [
+      "responder",
+      "admin"
+    ],
+    "incident:transition": [
+      "responder",
+      "admin"
+    ],
+    "event:ingest": [
+      "service",
+      "admin"
+    ],
+    "task:create": [
+      "responder",
+      "admin"
+    ],
+    "task:update": [
+      "responder",
+      "admin"
+    ],
+    "comment:create": [
+      "responder",
+      "admin"
+    ],
+    "action:read": [
+      "viewer",
+      "responder",
+      "admin"
+    ],
+    "action:request": [
+      "responder",
+      "admin"
+    ],
+    "action:approve": [
+      "admin"
+    ],
+    "action:execute": [
+      "responder",
+      "admin"
+    ],
+    "scenario:read": [
+      "viewer",
+      "responder",
+      "admin"
+    ],
+    "scenario:run": [
+      "admin"
+    ],
+    "scenario:recover": [
+      "admin"
+    ],
+    "security:read": [
+      "admin"
+    ],
+    "fault:read": [
+      "viewer",
+      "responder",
+      "admin"
+    ],
+    "fault:inject": [
+      "admin"
+    ],
+    "ml:baseline": [
+      "admin"
+    ]
+  }
+}

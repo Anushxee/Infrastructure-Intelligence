@@ -1,0 +1,34 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000004",
+  "event_type": "RCA_RESULT",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": null,
+  "payload": {
+    "primary_suspect": "ii-postgres",
+    "confidence_state": "CONFIDENT",
+    "hypotheses": [
+      {
+        "hypothesis_id": "00000000-0000-4000-8000-000000000040",
+        "entity_id": "ii-postgres",
+        "score": 0.91,
+        "confidence": 0.91,
+        "reasons": [
+          "database latency increased before dependents",
+          "multiple dependents degraded",
+          "topology confirms dependency"
+        ],
+        "evidence_refs": [
+          "00000000-0000-4000-8000-000000000020",
+          "ii-product-service->ii-postgres:5432"
+        ]
+      }
+    ],
+    "evidence": [],
+    "missing_evidence": [
+      "no deployment/config change events available"
+    ]
+  }
+}

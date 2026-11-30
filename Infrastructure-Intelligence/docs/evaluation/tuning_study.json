@@ -1,0 +1,110 @@
+[
+ {
+  "variant": "baseline (rca-v1 / impact-v1)",
+  "change": "spec starting values",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 23,
+  "of": 50
+ },
+ {
+  "variant": "r_a",
+  "change": "RCA weights temporal .20 / centrality .25 / coverage .25 / change .15 / metric .15 (ADOPTED as rca-v2)",
+  "pass": 38,
+  "partial": 12,
+  "fail": 0,
+  "rca_correct": 37,
+  "rca_wrong": 5,
+  "rca_abstained": 8,
+  "priority_match": 23,
+  "of": 50
+ },
+ {
+  "variant": "r_b",
+  "change": "RCA temporal .35 / centrality .20 / coverage .20 / change .15 / metric .10",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 23,
+  "of": 50
+ },
+ {
+  "variant": "r_c",
+  "change": "RCA temporal .30 / centrality .15 / coverage .25 / change .15 / metric .15",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 23,
+  "of": 50
+ },
+ {
+  "variant": "r_d",
+  "change": "RCA temporal .25 / centrality .30 / coverage .20 / change .15 / metric .10",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 23,
+  "of": 50
+ },
+ {
+  "variant": "i_h7m3",
+  "change": "impact thresholds HIGH>=7 MEDIUM>=3",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 24,
+  "of": 50
+ },
+ {
+  "variant": "i_h8m3",
+  "change": "HIGH>=8 MEDIUM>=3",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 27,
+  "of": 50
+ },
+ {
+  "variant": "i_h8m4",
+  "change": "HIGH>=8 MEDIUM>=4",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 27,
+  "of": 50
+ },
+ {
+  "variant": "i_h9m4",
+  "change": "HIGH>=9 MEDIUM>=4",
+  "pass": 36,
+  "partial": 14,
+  "fail": 0,
+  "rca_correct": 35,
+  "rca_wrong": 7,
+  "rca_abstained": 8,
+  "priority_match": 28,
+  "of": 50
+ }
+]

@@ -1,0 +1,14 @@
+{
+  "_comment": "Initial detector/baseline parameters. STARTING VALUES, not validated - tuned from scenario evaluation (Stage 20). Documented in docs/architecture/DECISIONS.md.",
+  "detector": "zscore",
+  "detector_version": "zscore-v1",
+  "baseline_window_s": 600,
+  "eval_window_s": 60,
+  "min_samples": 10,
+  "z_threshold": 3.0,
+  "epsilon_rel": 0.05,
+  "epsilon_abs": 1e-6,
+  "breach_confirmations": 2,
+  "clear_confirmations": 3,
+  "severity_bands": {"medium": 4.5, "high": 6.0, "critical": 10.0}
+}

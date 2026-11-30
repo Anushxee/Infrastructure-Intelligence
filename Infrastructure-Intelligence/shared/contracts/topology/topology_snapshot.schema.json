@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/topology/topology_snapshot.schema.json",
+  "title": "TopologySnapshot",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "captured_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "generated_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "discovery_method": {
+      "type": "string"
+    },
+    "docker_enrichment_active": {
+      "type": "boolean"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^container:[0-9a-f]+$|^proc:.+$",
+            "description": "RUNTIME node id; may change on restart. Business identity is service_id."
+          },
+          "service_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "ip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "ip"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "docker_exposed_ports": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/port"
+            }
+          },
+          "observed_listening_ports": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/port"
+            }
+          },
+          "identified_via": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "service_id",
+          "type",
+          "name",
+          "state",
+          "observed_listening_ports",
+          "identified_via"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/topology/topology_edge.schema.json"
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/topology/service.schema.json"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "captured_at",
+    "generated_at",
+    "nodes",
+    "edges",
+    "services",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

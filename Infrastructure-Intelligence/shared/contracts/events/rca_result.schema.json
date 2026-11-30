@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/rca_result.schema.json",
+  "title": "RCA_RESULT payload",
+  "type": "object",
+  "properties": {
+    "primary_suspect": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence_state": {
+      "type": "string",
+      "enum": [
+        "CONFIDENT",
+        "PLAUSIBLE",
+        "UNCERTAIN"
+      ]
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hypothesis_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+          },
+          "entity_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "score": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+          },
+          "confidence": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "entity_id",
+          "score",
+          "confidence",
+          "reasons",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+          }
+        },
+        "required": [
+          "type",
+          "ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "primary_suspect",
+    "confidence_state",
+    "hypotheses",
+    "evidence",
+    "missing_evidence"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "primary_suspect": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "primary_suspect"
+    ]
+  },
+  "then": {
+    "properties": {
+      "evidence": {
+        "minItems": 1
+      }
+    }
+  }
+}

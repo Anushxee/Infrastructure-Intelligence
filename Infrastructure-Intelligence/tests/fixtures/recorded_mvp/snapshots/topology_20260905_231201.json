@@ -1,0 +1,64 @@
+{
+  "discovery_method": "docker_cli+container_procfs",
+  "docker_enrichment_active": true,
+  "nodes": [
+    {
+      "id": "container:c7a9488289aa",
+      "type": "container",
+      "name": "ii-frontend",
+      "image": "infra-intel-demo-frontend",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.6"
+        }
+      ],
+      "docker_exposed_ports": [
+        3000
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:f5f01b876457",
+      "type": "container",
+      "name": "ii-api-gateway",
+      "image": "infra-intel-demo-api-gateway",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.5"
+        }
+      ],
+      "docker_exposed_ports": [
+        8080
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:adb0012f5d9d",
+      "type": "container",
+      "name": "ii-order-service",
+      "image": "infra-intel-demo-order-service",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.4"
+        }
+      ],
+      "docker_exposed_ports": [
+        4002
+      ],
+      "observed_listening_ports": [
+        4002
+      ],
+      "identified_via": "docker_cli+container_procfs"
+    }
+  ],
+  "edges": [],
+  "generated_at": "2026-09-05T23:12:01.352051+00:00"
+}

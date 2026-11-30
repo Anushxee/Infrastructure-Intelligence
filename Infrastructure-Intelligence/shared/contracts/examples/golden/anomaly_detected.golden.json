@@ -1,0 +1,37 @@
+{
+  "event_id": "3fcdf33c-8a52-5f15-81eb-82cccab0d6d7",
+  "event_type": "ANOMALY_DETECTED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:10:15Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "666ec3d4-b642-566c-abde-744a106b0819",
+  "incident_id": null,
+  "payload": {
+    "anomaly_id": "dd6cbb5b-6548-554b-999e-f5463f6cc859",
+    "service_id": "ii-product-service",
+    "metric": "request_latency_ms",
+    "observed_value": 186.0,
+    "expected_value": 119.72973,
+    "deviation": 6.539,
+    "detector": "zscore",
+    "severity": "high",
+    "confidence": 0.91,
+    "window_start": "2026-10-03T08:09:15Z",
+    "window_end": "2026-10-03T08:10:15Z",
+    "reason": "request_latency_ms 186 ms is 6.5 standard deviations above the rolling mean 119.73 (n=37, std=10.1342, effective_std=10.1342); the last 2 consecutive samples all breached z>=3",
+    "evidence_refs": [
+      "bb43c53b-f529-5164-922e-d290e007dfa3",
+      "da985849-c6bc-558c-b1c6-810aeb2a61e6"
+    ],
+    "provenance": "observed",
+    "detector_version": "zscore-v1",
+    "baseline": {
+      "mean": 119.72972972972973,
+      "std": 10.134234194190634,
+      "effective_std": 10.134234194190634,
+      "sample_count": 37,
+      "window_start": "2026-10-03T08:00:00Z",
+      "window_end": "2026-10-03T08:09:00Z"
+    }
+  }
+}

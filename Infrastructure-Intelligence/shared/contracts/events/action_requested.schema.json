@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/action_requested.schema.json",
+  "title": "ACTION_REQUESTED payload",
+  "type": "object",
+  "properties": {
+    "action_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "RUN_HEALTH_CHECK",
+        "RESTART_SERVICE",
+        "RESTART_DATABASE",
+        "FLUSH_CACHE"
+      ]
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PENDING_APPROVAL",
+        "APPROVED"
+      ]
+    },
+    "requested_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "expires_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "approval_policy": {
+      "type": "string",
+      "enum": [
+        "two-person-admin",
+        "low-risk-auto"
+      ]
+    }
+  },
+  "required": [
+    "action_id",
+    "action_type",
+    "parameters",
+    "risk_level",
+    "status",
+    "requested_by",
+    "reason",
+    "expires_at",
+    "approval_policy"
+  ],
+  "additionalProperties": false
+}

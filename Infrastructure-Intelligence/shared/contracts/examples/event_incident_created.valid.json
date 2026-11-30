@@ -1,0 +1,22 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000007",
+  "event_type": "INCIDENT_CREATED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "incident-platform",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "title": "request_latency_ms anomaly on ii-product-service",
+    "status": "DETECTED",
+    "priority": "HIGH",
+    "priority_source": "provisional_anomaly_severity",
+    "response_target_minutes": 10,
+    "response_deadline": "2026-10-03T08:10:00Z",
+    "detected_at": "2026-10-03T08:00:00Z",
+    "affected_services": [
+      "ii-product-service"
+    ],
+    "source_event_id": "00000000-0000-4000-8000-000000000002"
+  }
+}

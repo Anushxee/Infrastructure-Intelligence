@@ -1,0 +1,11 @@
+{
+  "evidence_id": "00000000-0000-4000-8000-000000000020",
+  "evidence_type": "vibes",
+  "source_ref": "",
+  "provenance": "observed",
+  "summary": "",
+  "observed_at": "2026-10-03T08:00:00Z",
+  "weight": 0.8,
+  "confidence": null,
+  "payload": {}
+}

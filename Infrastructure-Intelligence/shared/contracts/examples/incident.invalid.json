@@ -1,0 +1,12 @@
+{
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "title": "x",
+  "status": "DONE",
+  "priority": "HIGH",
+  "created_at": "2026-10-03T08:00:00Z",
+  "updated_at": "2026-10-03T08:00:00Z",
+  "affected_services": [],
+  "primary_suspect": null,
+  "confidence": null,
+  "version": 1
+}

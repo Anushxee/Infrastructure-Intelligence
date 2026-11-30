@@ -1,0 +1,11 @@
+{
+  "evidence_id": "00000000-0000-4000-8000-000000000020",
+  "evidence_type": "topology_edge",
+  "source_ref": "ii-product-service->ii-postgres:5432",
+  "provenance": "observed",
+  "summary": "ii-product-service holds 12 ESTABLISHED tcp connections to ii-postgres:5432",
+  "observed_at": "2026-10-03T08:00:00Z",
+  "weight": 0.8,
+  "confidence": null,
+  "payload": {}
+}

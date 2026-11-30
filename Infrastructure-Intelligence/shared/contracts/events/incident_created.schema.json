@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/incident_created.schema.json",
+  "title": "INCIDENT_CREATED payload",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/incidents/incident_status.schema.json"
+    },
+    "priority": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/priority"
+    },
+    "priority_source": {
+      "type": "string",
+      "enum": [
+        "provisional_anomaly_severity",
+        "impact_analysis",
+        "manual"
+      ]
+    },
+    "response_target_minutes": {
+      "type": "integer",
+      "enum": [
+        10,
+        30,
+        120
+      ]
+    },
+    "response_deadline": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "detected_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "affected_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      }
+    },
+    "source_event_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    }
+  },
+  "required": [
+    "title",
+    "status",
+    "priority",
+    "priority_source",
+    "response_target_minutes",
+    "response_deadline",
+    "detected_at",
+    "affected_services",
+    "source_event_id"
+  ],
+  "additionalProperties": false
+}

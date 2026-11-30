@@ -1,0 +1,5 @@
+{
+  "_comment": "Response TARGETS (not repair-time predictions): HIGH 10 min, MEDIUM 30 min, LOW 2 h. provisional_from_anomaly_severity is used ONLY until impact analysis (Stage 9) assigns a reasoned priority; it is always flagged priority_source=provisional_anomaly_severity.",
+  "response_target_minutes": {"HIGH": 10, "MEDIUM": 30, "LOW": 120},
+  "provisional_from_anomaly_severity": {"critical": "HIGH", "high": "HIGH", "medium": "MEDIUM", "low": "LOW"}
+}

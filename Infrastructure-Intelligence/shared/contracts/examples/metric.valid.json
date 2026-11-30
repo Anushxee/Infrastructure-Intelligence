@@ -1,0 +1,12 @@
+{
+  "metric_id": "00000000-0000-4000-8000-000000000060",
+  "service_id": "ii-product-service",
+  "metric": "request_latency_ms",
+  "value": 850.0,
+  "unit": "ms",
+  "timestamp": "2026-10-03T08:00:00Z",
+  "labels": {
+    "route": "/products"
+  },
+  "source": "application"
+}

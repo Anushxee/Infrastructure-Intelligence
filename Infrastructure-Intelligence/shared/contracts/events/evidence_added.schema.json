@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/evidence_added.schema.json",
+  "title": "EVIDENCE_ADDED payload",
+  "description": "payload is exactly an Evidence object",
+  "$ref": "https://infrastructure-intelligence.local/contracts/evidence/evidence.schema.json"
+}

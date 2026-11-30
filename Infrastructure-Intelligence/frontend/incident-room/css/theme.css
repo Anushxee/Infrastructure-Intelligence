@@ -1,0 +1,29 @@
+/* Design tokens. Dark mode is CHARCOAL / deep grey (never #000). Every component reads ONLY these variables. */
+:root, :root[data-theme="light"] {
+  --bg: #f3f5f7; --surface: #ffffff; --surface-2: #f0f2f5; --surface-3: #e5e8ed;
+  --border: #d5d9e0; --border-strong: #b8bec9;
+  --text: #1c2128; --text-2: #4a5360; --text-3: #5f6b7a;
+  --accent: #2458a6; --accent-text: #ffffff; --accent-soft: #e8eef7; --focus: #2458a6;
+  --high: #b3261e; --high-bg: #fde8e6; --high-fg: #8c1d18;
+  --med: #8a5300; --med-bg: #fdf0d5; --med-fg: #6b4000;
+  --low: #1b6e3c; --low-bg: #e2f4e9; --low-fg: #14532d;
+  --info-bg: #e4edfb; --info-fg: #17469e;
+  --observed: #1b6e3c; --predicted: #8a5300; --simulated: #6b3fa0;
+  --code-bg: #f0f2f5; --code-fg: #1c2128; --shadow: 0 1px 2px rgba(20,25,33,.08), 0 1px 8px rgba(20,25,33,.06);
+  --graph-node: #ffffff; --graph-edge: #7b8594; --graph-bad: #b3261e; --graph-suspect: #1f5fd1;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #1d2025; --surface: #272b32; --surface-2: #2f343c; --surface-3: #383e47;
+  --border: #404751; --border-strong: #566070;
+  --text: #e8ebef; --text-2: #b9c0cb; --text-3: #9aa3b0;
+  --accent: #6ea2ff; --accent-text: #0f1722; --accent-soft: #29364d; --focus: #8db6ff;
+  --high: #ff8a80; --high-bg: #4a2a2a; --high-fg: #ffc2bc;
+  --med: #f2b24c; --med-bg: #463a22; --med-fg: #f8d9a0;
+  --low: #6fcf97; --low-bg: #243c2e; --low-fg: #b5e8c9;
+  --info-bg: #29364d; --info-fg: #b6d0ff;
+  --observed: #6fcf97; --predicted: #f2b24c; --simulated: #c4a0f0;
+  --code-bg: #20242a; --code-fg: #dfe4ea; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 8px rgba(0,0,0,.2);
+  --graph-node: #2f343c; --graph-edge: #8b95a5; --graph-bad: #ff8a80; --graph-suspect: #6ea2ff;
+  color-scheme: dark;
+}

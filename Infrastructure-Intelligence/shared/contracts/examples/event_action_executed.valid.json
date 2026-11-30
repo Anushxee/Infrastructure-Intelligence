@@ -1,0 +1,24 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000133",
+  "event_type": "ACTION_EXECUTED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:10:00Z",
+  "producer": "incident-platform",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "action_id": "00000000-0000-4000-8000-000000000a01",
+    "action_type": "RESTART_SERVICE",
+    "parameters": {
+      "service_id": "ii-product-service",
+      "grace_seconds": 10
+    },
+    "status": "SUCCEEDED",
+    "mode": "live",
+    "effects_applied": true,
+    "executed_by": "alice",
+    "duration_ms": 4210,
+    "summary": "docker restart completed (exit 0). Recovery is NOT verified by this action.",
+    "error": null
+  }
+}

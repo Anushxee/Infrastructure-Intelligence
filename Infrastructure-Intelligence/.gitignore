@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+# generated discovery output (fixtures live under tests/fixtures)
+agents/discovery-agent/agent/output/*
+!agents/discovery-agent/agent/output/.gitkeep
+*.log
+build/

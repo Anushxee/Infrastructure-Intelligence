@@ -1,0 +1,1583 @@
+{
+  "_comment": "Declarative scenario contracts (Stage 14). Validated at load time by ii_scenarios.contract. ground_truth is read ONLY by evaluation, never by detection, correlation, RCA or impact.",
+  "scenarios": [
+    {
+      "scenario_id": "F01",
+      "name": "Connection-pool exhaustion",
+      "category": "database",
+      "description": "Every connection in the database pool is held; new requests queue for a connection and time out.",
+      "risk_level": "medium",
+      "injector_type": "database.pool_exhaustion",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:db_pool_in_use_ratio",
+        "ii-postgres:db_pool_wait_ms",
+        "ii-product-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:db_pool_in_use_ratio",
+        "ii-postgres:db_pool_wait_ms",
+        "ii-product-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Connection-pool exhaustion",
+        "propagation": [
+          "ii-product-service",
+          "ii-order-service",
+          "ii-api-gateway"
+        ]
+      },
+      "recovery": [
+        "release or recycle the held connections",
+        "raise the pool limit only after finding who holds the connections"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-product-service",
+        "ii-order-service",
+        "ii-api-gateway"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "product browsing and order placement slow down, then fail with timeouts",
+        "no data is lost; requests that cannot get a connection are rejected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_pool_in_use_ratio",
+          "predicate": "at_most",
+          "value": 0.6
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Who holds the connections (pg_stat_activity), and did a recent change raise concurrency or lengthen transactions?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "dependency cascade: the symptom (slow APIs) is far louder than the cause (a saturated pool)",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "db_pool_in_use_ratio",
+            "shape": "ramp",
+            "ramp_s": 45,
+            "to": {
+              "param": "severity",
+              "scale": 0.68,
+              "offset": 0.3
+            }
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_pool_wait_ms",
+            "shape": "ramp",
+            "ramp_s": 45,
+            "delay_s": 15,
+            "to": {
+              "param": "severity",
+              "scale": 1100,
+              "offset": 0
+            }
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "connection_count",
+            "shape": "ramp",
+            "ramp_s": 45,
+            "mult": 4
+          }
+        ],
+        "propagate": [
+          {
+            "from": "ii-postgres",
+            "direction": "dependents",
+            "max_hops": 2,
+            "delay_s_per_hop": 15,
+            "attenuation": 0.8,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 900,
+                  "offset": 0
+                }
+              },
+              {
+                "metric": "error_rate",
+                "to": {
+                  "param": "severity",
+                  "scale": 0.2,
+                  "offset": 0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F02",
+      "name": "Lock contention / deadlock",
+      "category": "database",
+      "description": "Long transactions hold row locks; writers queue behind them and deadlock victims are rolled back intermittently.",
+      "risk_level": "medium",
+      "injector_type": "database.lock_contention",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:db_lock_wait_ms",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:db_lock_wait_ms",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Lock contention / deadlock",
+        "propagation": [
+          "ii-inventory-service",
+          "ii-order-service",
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "find and end the blocking transaction (pg_stat_activity), then retry the victims",
+        "fix the lock ordering that causes the deadlock"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-inventory-service",
+        "ii-order-service",
+        "ii-product-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "order placement and inventory writes slow down and some fail after being chosen as deadlock victims",
+        "reads (product browsing) are only mildly slower"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_lock_wait_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_deadlocks_per_min",
+          "predicate": "at_most",
+          "value": 0.5
+        }
+      ],
+      "developer_focus": "Who holds the lock (pg_locks / pg_stat_activity)? Is the deadlock pattern always the same two tables?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "intermittent (flapping) fault: the deadlock counter comes and goes, so a naive detector sees gaps",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "db_lock_wait_ms",
+            "to": 450,
+            "shape": "ramp",
+            "ramp_s": 90
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_deadlocks_per_min",
+            "to": 8,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.5,
+            "delay_s": 15
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_write_latency_ms",
+            "to": 250,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 15
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              },
+              {
+                "service": "ii-inventory-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 800,
+                  "offset": 0
+                },
+                "delay_s": 15
+              },
+              {
+                "metric": "error_rate",
+                "to": 0.1,
+                "delay_s": 35
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 300,
+                  "offset": 0
+                },
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F03",
+      "name": "Slow-query regression",
+      "category": "database",
+      "description": "A product-service release adds an unindexed query. The database becomes slow, but the cause is a change in one of its dependants.",
+      "risk_level": "medium",
+      "injector_type": "config_change.query_regression",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-product-service",
+        "fault": "Slow-query regression",
+        "propagation": [
+          "ii-postgres",
+          "ii-api-gateway"
+        ]
+      },
+      "recovery": [
+        "roll back the product-service release",
+        "add the missing index before re-releasing"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-product-service",
+        "ii-postgres",
+        "ii-api-gateway"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "product browsing is several times slower",
+        "order placement is unaffected unless it shares the slow query"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_query_latency_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "What changed just before the latency rose? Compare the slow query text with the previous release.",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-product-service"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "loudest symptom is on the database but the cause is a change in a dependant: dependency centrality alone points the wrong way",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "db_query_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 160,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_qps",
+            "mult": 2.2,
+            "delay_s": 15
+          },
+          {
+            "service": "ii-product-service",
+            "metric": "request_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 800,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 20
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 1,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 600,
+                  "offset": 0
+                },
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-product-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ],
+        "change": {
+          "kind": "deployment",
+          "service": "ii-product-service",
+          "lead_s": 180,
+          "actor": "deploy-bot",
+          "details": {
+            "summary": "release adds an unindexed catalogue query",
+            "version": "2026.10.2"
+          }
+        }
+      }
+    },
+    {
+      "scenario_id": "F04",
+      "name": "Read-replica lag",
+      "category": "database",
+      "description": "The read replica falls behind the primary; reads served from it return stale rows although nothing is slow or failing.",
+      "risk_level": "medium",
+      "injector_type": "database.replica_lag",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:replica_lag_s",
+        "ii-postgres:stale_read_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:replica_lag_s",
+        "ii-postgres:stale_read_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Read-replica lag",
+        "propagation": []
+      },
+      "recovery": [
+        "find why replication is behind (long transaction, network, I/O) and let it catch up",
+        "route read-your-writes traffic to the primary meanwhile"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "some reads return data up to about a minute old (for example a just-placed order is missing)",
+        "no latency or error signal anywhere: a correctness failure"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "replica_lag_s",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "stale_read_rate",
+          "predicate": "at_most",
+          "value": 0.01
+        }
+      ],
+      "developer_focus": "Is the replica applying WAL slowly or not receiving it? Which reads are affected?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 240,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 1.0
+      },
+      "challenge": "correctness failure with no latency or error symptom; only two weak database signals exist",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "replica_lag_s",
+            "to": {
+              "param": "severity",
+              "scale": 60,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 120
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "stale_read_rate",
+            "to": 0.25,
+            "shape": "ramp",
+            "ramp_s": 120,
+            "delay_s": 30
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F05",
+      "name": "Storage saturation",
+      "category": "database",
+      "description": "The database volume fills up. I/O wait climbs, write latency follows, and finally writes fail.",
+      "risk_level": "high",
+      "injector_type": "database.storage_saturation",
+      "parameters": {
+        "duration_s": 600,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 300,
+          "max": 900
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:disk_used_percent",
+        "ii-postgres:disk_io_wait_percent",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:disk_used_percent",
+        "ii-postgres:disk_io_wait_percent",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Storage saturation",
+        "propagation": [
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "free space (old WAL/logs, vacuum, drop temp data) or extend the volume",
+        "set a disk-usage alert well below saturation"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-order-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "order writes become slow and then fail once the volume is full",
+        "reads continue to work"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "disk_used_percent",
+          "predicate": "at_most",
+          "value": 70
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_write_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "What is consuming the disk (WAL, bloat, logs)? How fast is it growing?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 330,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "delayed, slow-building effect: the earliest signal is the least alarming and the customer impact appears minutes later",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "disk_used_percent",
+            "to": 97,
+            "shape": "ramp",
+            "ramp_s": 420
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "disk_io_wait_percent",
+            "to": 45,
+            "shape": "ramp",
+            "ramp_s": 300,
+            "delay_s": 60
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_write_latency_ms",
+            "to": 400,
+            "shape": "ramp",
+            "ramp_s": 240,
+            "delay_s": 180
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 600,
+                  "offset": 0
+                },
+                "delay_s": 200
+              },
+              {
+                "metric": "error_rate",
+                "to": 0.2,
+                "delay_s": 270
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F06",
+      "name": "Connection refusal",
+      "category": "database",
+      "description": "The database stops accepting connections. Every service that needs it fails fast.",
+      "risk_level": "high",
+      "injector_type": "database.connection_refusal",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:probe_success",
+        "ii-postgres:db_connection_errors_per_min",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:probe_success",
+        "ii-postgres:db_connection_errors_per_min",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Connection refusal",
+        "propagation": [
+          "ii-api-gateway",
+          "ii-frontend",
+          "ii-inventory-service",
+          "ii-order-service",
+          "ii-product-service",
+          "ii-realtime-hub",
+          "ii-search-service"
+        ]
+      },
+      "recovery": [
+        "restart or repair the database process / listener",
+        "confirm dependants reconnect without a restart"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-api-gateway",
+        "ii-frontend",
+        "ii-inventory-service",
+        "ii-order-service",
+        "ii-product-service",
+        "ii-realtime-hub",
+        "ii-search-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "every database-backed request fails immediately: browsing and ordering are down",
+        "no data is lost; requests are rejected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "probe_success",
+          "predicate": "at_least",
+          "value": 1
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_connection_errors_per_min",
+          "predicate": "at_most",
+          "value": 1
+        }
+      ],
+      "developer_focus": "Is the process down, the listener closed, or max_connections reached?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "hard dependency outage: many loud dependants, one quiet cause",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "probe_success",
+            "to": 0
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_connection_errors_per_min",
+            "to": {
+              "param": "severity",
+              "scale": 120,
+              "offset": 0
+            },
+            "delay_s": 15
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.8,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": {
+                  "param": "severity",
+                  "scale": 1.0,
+                  "offset": 0
+                },
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-postgres",
+            "only_kinds": [
+              "api"
+            ]
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.9,
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F07",
+      "name": "WAL/log pressure",
+      "category": "database",
+      "description": "Write-ahead-log volume balloons (checkpoint or archiving falling behind). I/O wait and write latency rise before anything fails.",
+      "risk_level": "medium",
+      "injector_type": "database.wal_pressure",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:wal_size_mb",
+        "ii-postgres:disk_io_wait_percent",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:wal_size_mb",
+        "ii-postgres:disk_io_wait_percent",
+        "ii-postgres:db_write_latency_ms",
+        "ii-order-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "WAL / log pressure",
+        "propagation": [
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "fix the stalled WAL archiving / checkpointing",
+        "temporarily raise checkpoint frequency"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "order writes are slower; no failures yet",
+        "if WAL fills the disk this becomes storage saturation"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "wal_size_mb",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "db_write_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is archiving failing or is write volume unusually high?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 210,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "precursor fault: the observed impact is mild, the predicted risk (disk full) is the real concern",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "wal_size_mb",
+            "to": {
+              "param": "severity",
+              "scale": 3500,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 180
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "disk_io_wait_percent",
+            "to": 30,
+            "shape": "ramp",
+            "ramp_s": 120,
+            "delay_s": 30
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_write_latency_ms",
+            "to": 120,
+            "shape": "ramp",
+            "ramp_s": 120,
+            "delay_s": 60
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 350,
+                  "offset": 0
+                },
+                "shape": "ramp",
+                "ramp_s": 60,
+                "delay_s": 60
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F08",
+      "name": "Clock skew",
+      "category": "database",
+      "description": "The database host clock drifts. Timestamps go backwards for some writers and ordering assumptions break.",
+      "risk_level": "medium",
+      "injector_type": "distributed_state.clock_skew",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:clock_offset_abs_ms",
+        "ii-postgres:timestamp_order_violations",
+        "ii-order-service:timestamp_order_violations",
+        "ii-order-service:retry_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:clock_offset_abs_ms",
+        "ii-postgres:timestamp_order_violations",
+        "ii-order-service:timestamp_order_violations",
+        "ii-order-service:retry_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Clock skew",
+        "propagation": [
+          "ii-inventory-service",
+          "ii-order-service"
+        ]
+      },
+      "recovery": [
+        "resync the clock (NTP/chrony) on the database host",
+        "audit records written during the skew"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-inventory-service",
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "some orders and stock updates carry out-of-order timestamps",
+        "retries rise; no outage"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "clock_offset_abs_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "timestamp_order_violations",
+          "predicate": "at_most",
+          "value": 1
+        }
+      ],
+      "developer_focus": "Which host's clock is off, and since when?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "non-load symptom: nothing is slow or erroring, the evidence is ordering anomalies",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "clock_offset_abs_ms",
+            "to": {
+              "param": "severity",
+              "scale": 2500,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "timestamp_order_violations",
+            "to": {
+              "param": "severity",
+              "scale": 30,
+              "offset": 0
+            },
+            "delay_s": 30
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              },
+              {
+                "service": "ii-inventory-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "timestamp_order_violations",
+                "to": {
+                  "param": "severity",
+                  "scale": 15,
+                  "offset": 0
+                },
+                "delay_s": 45
+              },
+              {
+                "metric": "retry_rate",
+                "to": 0.12,
+                "delay_s": 60
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F09",
+      "name": "Failover + stale topology",
+      "category": "database",
+      "description": "The primary fails over to a standby. Connections drop briefly and the replica is behind afterwards. The topology snapshot the system holds is 25 minutes old.",
+      "risk_level": "high",
+      "injector_type": "database.failover",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:probe_success",
+        "ii-postgres:db_connection_errors_per_min",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:probe_success",
+        "ii-postgres:db_connection_errors_per_min",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Failover + stale topology",
+        "propagation": [
+          "ii-inventory-service",
+          "ii-order-service",
+          "ii-product-service",
+          "ii-realtime-hub",
+          "ii-search-service"
+        ]
+      },
+      "recovery": [
+        "confirm the new primary and re-discover the topology",
+        "check applications reconnect to the new primary"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-inventory-service",
+        "ii-order-service",
+        "ii-product-service",
+        "ii-realtime-hub",
+        "ii-search-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "a short window of failed requests during the switch-over",
+        "afterwards reads may be slightly stale while the new primary catches up"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "probe_success",
+          "predicate": "at_least",
+          "value": 1
+        },
+        {
+          "service_id": "ii-postgres",
+          "metric": "replica_lag_s",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which node is primary now? Is the dependency map still valid?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0,
+        "expect_stale_topology": true
+      },
+      "challenge": "stale topology: the system must say its dependency knowledge may be wrong and refuse to be CONFIDENT",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "probe_success",
+            "to": 0,
+            "shape": "spike",
+            "width_s": 90
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_connection_errors_per_min",
+            "to": 80,
+            "shape": "spike",
+            "width_s": 105,
+            "delay_s": 15
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "replica_lag_s",
+            "to": {
+              "param": "severity",
+              "scale": 40,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 90
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 1,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.5,
+                "shape": "spike",
+                "width_s": 90,
+                "delay_s": 15
+              },
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 1200,
+                  "offset": 0
+                },
+                "shape": "spike",
+                "width_s": 120,
+                "delay_s": 15
+              }
+            ],
+            "from": "ii-postgres",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ],
+        "topology": {
+          "stale_age_s": 1500
+        }
+      }
+    },
+    {
+      "scenario_id": "F10",
+      "name": "Hot partition / key skew",
+      "category": "database",
+      "description": "One hot key/partition takes most of the traffic. Only the service that reads it suffers; everything else is fine.",
+      "risk_level": "medium",
+      "injector_type": "database.hot_partition",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-postgres:hot_partition_share",
+        "ii-postgres:db_lock_wait_ms",
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-postgres:hot_partition_share",
+        "ii-postgres:db_lock_wait_ms",
+        "ii-postgres:db_query_latency_ms",
+        "ii-product-service:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-postgres",
+        "fault": "Hot partition / key skew",
+        "propagation": [
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "spread or cache the hot key",
+        "rate-limit the offending client"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-postgres",
+        "ii-product-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "product browsing for the hot items is slow",
+        "order placement and inventory are unaffected"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-postgres",
+          "metric": "hot_partition_share",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which key or partition is hot, and who is hammering it?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 210,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "partial failure: correlation must NOT spread the incident to the dependants that are healthy",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-postgres",
+            "metric": "hot_partition_share",
+            "to": 0.85,
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_lock_wait_ms",
+            "to": 120,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 45
+          },
+          {
+            "service": "ii-postgres",
+            "metric": "db_query_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 90,
+              "offset": 0
+            },
+            "delay_s": 45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 700,
+                  "offset": 0
+                },
+                "delay_s": 30
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    }
+  ]
+}

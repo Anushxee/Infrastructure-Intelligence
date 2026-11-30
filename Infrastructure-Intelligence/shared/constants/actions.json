@@ -1,0 +1,86 @@
+{
+  "_comment": "THE allowlist of remediation actions (Stage 13). Anything not listed here cannot be requested or executed. Parameters are validated against the JSON Schema below (additionalProperties=false, bounded). Targets are an explicit per-action allowlist of service ids (= container names). There is no field anywhere that carries a command line: the executor builds a fixed argv from the action type + validated parameters. 'risk_level' decides approval: low = executes without a second person (read-only), medium/high = an admin OTHER THAN the requester must approve, and the approval expires. None of these actions is reversible, which is stated per action rather than implied.",
+  "version": 1,
+  "limits": {
+    "max_open_actions_per_incident": 5,
+    "max_actions_per_incident": 25,
+    "max_execution_seconds": 60,
+    "reason_max_length": 500
+  },
+  "actions": {
+    "RUN_HEALTH_CHECK": {
+      "title": "Run a health check",
+      "description": "Read-only HTTP GET of the service's configured health endpoint (shared/constants/probes.json). Changes nothing.",
+      "risk_level": "low",
+      "read_only": true,
+      "approval_ttl_seconds": 900,
+      "execution_timeout_seconds": 10,
+      "reversible": false,
+      "reversal": "not applicable (read-only)",
+      "targets": ["ii-frontend", "ii-api-gateway", "ii-product-service", "ii-order-service"],
+      "parameters_schema": {
+        "type": "object",
+        "properties": {"service_id": {"type": "string"}},
+        "required": ["service_id"],
+        "additionalProperties": false
+      }
+    },
+    "RESTART_SERVICE": {
+      "title": "Restart a stateless service",
+      "description": "Restarts the container of one stateless application service (docker restart with a bounded grace period). In-flight requests to that service fail during the restart.",
+      "risk_level": "medium",
+      "read_only": false,
+      "approval_ttl_seconds": 900,
+      "execution_timeout_seconds": 45,
+      "reversible": false,
+      "reversal": "a restart cannot be undone; verify recovery with objective evidence afterwards",
+      "targets": ["ii-frontend", "ii-api-gateway", "ii-product-service", "ii-order-service"],
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "service_id": {"type": "string"},
+          "grace_seconds": {"type": "integer", "minimum": 0, "maximum": 30, "default": 10}
+        },
+        "required": ["service_id"],
+        "additionalProperties": false
+      }
+    },
+    "RESTART_DATABASE": {
+      "title": "Restart the database",
+      "description": "Restarts the PostgreSQL container. Every dependent service loses its connections; uncommitted transactions are rolled back.",
+      "risk_level": "high",
+      "read_only": false,
+      "approval_ttl_seconds": 600,
+      "execution_timeout_seconds": 60,
+      "reversible": false,
+      "reversal": "a restart cannot be undone; dependants must reconnect",
+      "targets": ["ii-postgres"],
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "service_id": {"type": "string"},
+          "grace_seconds": {"type": "integer", "minimum": 0, "maximum": 30, "default": 20}
+        },
+        "required": ["service_id"],
+        "additionalProperties": false
+      }
+    },
+    "FLUSH_CACHE": {
+      "title": "Flush the cache",
+      "description": "Empties the Redis cache. Cached data is lost and every dependent request falls through to the database until the cache is warm (a flush can CAUSE a stampede).",
+      "risk_level": "high",
+      "read_only": false,
+      "approval_ttl_seconds": 600,
+      "execution_timeout_seconds": 20,
+      "reversible": false,
+      "reversal": "cached data cannot be restored; it is rebuilt from the source of truth",
+      "targets": ["ii-redis"],
+      "parameters_schema": {
+        "type": "object",
+        "properties": {"service_id": {"type": "string"}},
+        "required": ["service_id"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

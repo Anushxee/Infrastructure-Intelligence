@@ -1,0 +1,11 @@
+{
+  "change_id": "chg-0001",
+  "kind": "deployment",
+  "service_id": "ii-product-service",
+  "occurred_at": "2026-10-03T07:55:00Z",
+  "actor": "ci",
+  "provenance": "observed",
+  "details": {
+    "version": "1.4.2"
+  }
+}

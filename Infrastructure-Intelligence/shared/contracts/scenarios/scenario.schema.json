@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/scenarios/scenario.schema.json",
+  "title": "Scenario",
+  "type": "object",
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^(F[0-9]{2}|[A-Z]+-[0-9]{3})$",
+      "description": "Canonical F01..F50 (master plan). Category-style ids (DB-001) are accepted as legacy aliases."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "injector_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$|^[a-z][a-z0-9_]*$"
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "expected_signals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "ground_truth": {
+      "type": "object",
+      "properties": {
+        "root_cause": {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+        },
+        "propagation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "root_cause"
+      ],
+      "additionalProperties": true
+    },
+    "recovery": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "detect",
+          "correlate",
+          "rca",
+          "impact",
+          "recover"
+        ]
+      },
+      "minItems": 1
+    },
+    "recovery_required": {
+      "type": "boolean"
+    },
+    "verification_required": {
+      "type": "boolean"
+    },
+    "execution_mode": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "simulated"
+      ]
+    },
+    "expected_affected_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      }
+    },
+    "expected_priority": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/priority"
+    },
+    "developer_focus": {
+      "type": "string"
+    },
+    "evaluation_rules": {
+      "type": "object"
+    },
+    "signal_model": {
+      "type": "object",
+      "description": "Declarative fault: primary effects, topology propagation, optional change event and stale-topology age (ii_scenarios.model). Never contains ground truth."
+    },
+    "parameter_bounds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Numeric tunables a run request may set, with hard bounds. Any other parameter is fixed and cannot be overridden."
+    },
+    "supported_modes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "physical",
+          "simulated"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "expected_signal_chain": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered 'service_id:metric' signals expected to deviate, earliest first."
+    },
+    "expected_impact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "response_target_minutes": {
+      "type": "integer",
+      "enum": [
+        10,
+        30,
+        120
+      ]
+    },
+    "recovery_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "predicate": {
+            "type": "string",
+            "enum": [
+              "within_baseline",
+              "at_most",
+              "at_least"
+            ]
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "service_id",
+          "metric",
+          "predicate"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Objective checks that must hold after mitigation, on top of 'every anomalous series is back within its baseline'."
+    },
+    "challenge": {
+      "type": "string",
+      "description": "The reasoning challenge this scenario poses (partial failure, cascade, delayed effect, correctness failure, ...)."
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "nimbus-real",
+        "simulated"
+      ],
+      "description": "nimbus-real = every primary fault lands on a real Nimbus service (a physical injector could be attached on a Docker host, NOT built or verified here); simulated = touches a simulated extension service, telemetry simulation only. Either way every run in this build is simulated and says so."
+    }
+  },
+  "required": [
+    "scenario_id",
+    "name",
+    "category",
+    "description",
+    "risk_level",
+    "injector_type",
+    "parameters",
+    "expected_signals",
+    "ground_truth",
+    "recovery",
+    "validation",
+    "recovery_required",
+    "verification_required"
+  ],
+  "additionalProperties": false
+}

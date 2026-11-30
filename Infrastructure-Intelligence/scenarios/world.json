@@ -1,0 +1,91 @@
+{
+  "_comment": "The SCENARIO WORLD: Nimbus Store's five real services plus clearly-labelled SIMULATED extension services (simulated=true) that Nimbus does not run (cache, queue, worker, payment provider, inventory, search, notification, realtime hub). Scenarios that touch a simulated service are telemetry simulations, never claimed as physical validation. edges: [source, target, port], source DEPENDS ON target. baselines: [mean, relative_std] per metric; per-service 'metrics' add/override; 'core' metrics are always monitored (the rest are monitored only when a scenario touches them). All numbers are controlled-environment assumptions, owner-editable.",
+  "schema_version": 1,
+  "tick_seconds": 15,
+  "baseline_ticks": 40,
+  "noise_clip_sigma": 2.0,
+  "services": {
+    "ii-frontend":           {"kind": "api",      "simulated": false},
+    "ii-api-gateway":        {"kind": "api",      "simulated": false},
+    "ii-product-service":    {"kind": "api",      "simulated": false},
+    "ii-order-service":      {"kind": "api",      "simulated": false, "metrics": {"order_failure_rate": [0.004, 0.2], "pending_payment_orders": [3, 0.2], "duplicate_payment_attempts": [0, 0]}},
+    "ii-postgres":           {"kind": "database", "simulated": false},
+    "ii-redis":              {"kind": "cache",    "simulated": true},
+    "ii-queue":              {"kind": "queue",    "simulated": true},
+    "ii-worker":             {"kind": "worker",   "simulated": true},
+    "ii-payment-gateway":    {"kind": "external", "simulated": true},
+    "ii-inventory-service":  {"kind": "api",      "simulated": true, "metrics": {"inventory_staleness_s": [8, 0.15], "oversell_risk_count": [0, 0]}},
+    "ii-search-service":     {"kind": "api",      "simulated": true, "metrics": {"index_lag_s": [2, 0.2], "stale_search_result_rate": [0.005, 0.2]}},
+    "ii-notification-service": {"kind": "api",    "simulated": true, "metrics": {"notifications_sent_per_s": [20, 0.08]}},
+    "ii-realtime-hub":       {"kind": "api",      "simulated": true, "metrics": {"state_divergence_count": [0, 0], "stale_state_age_s": [1, 0.2]}}
+  },
+  "edges": [
+    ["ii-frontend", "ii-api-gateway", 8080],
+    ["ii-frontend", "ii-realtime-hub", 7000],
+    ["ii-api-gateway", "ii-product-service", 4001],
+    ["ii-api-gateway", "ii-order-service", 4002],
+    ["ii-api-gateway", "ii-search-service", 9200],
+    ["ii-product-service", "ii-postgres", 5432],
+    ["ii-product-service", "ii-redis", 6379],
+    ["ii-product-service", "ii-inventory-service", 4003],
+    ["ii-order-service", "ii-postgres", 5432],
+    ["ii-order-service", "ii-payment-gateway", 443],
+    ["ii-order-service", "ii-inventory-service", 4003],
+    ["ii-order-service", "ii-queue", 5672],
+    ["ii-inventory-service", "ii-postgres", 5432],
+    ["ii-inventory-service", "ii-redis", 6379],
+    ["ii-worker", "ii-queue", 5672],
+    ["ii-worker", "ii-postgres", 5432],
+    ["ii-worker", "ii-notification-service", 4004],
+    ["ii-notification-service", "ii-queue", 5672],
+    ["ii-search-service", "ii-postgres", 5432],
+    ["ii-realtime-hub", "ii-redis", 6379],
+    ["ii-realtime-hub", "ii-postgres", 5432]
+  ],
+  "core": {
+    "all": ["probe_success", "cpu_percent", "memory_percent"],
+    "api": ["request_latency_ms", "error_rate", "request_count"],
+    "database": ["connection_count", "db_query_latency_ms", "db_qps", "db_pool_in_use_ratio"],
+    "cache": ["redis_latency_ms", "cache_miss_rate", "cache_error_rate"],
+    "queue": ["queue_depth", "consumer_lag_s", "messages_processed_per_s"],
+    "worker": ["messages_processed_per_s", "error_rate"],
+    "external": ["request_latency_ms", "error_rate", "payment_failure_rate"]
+  },
+  "baselines": {
+    "all": {
+      "probe_success": [1, 0], "cpu_percent": [25, 0.06], "memory_percent": [45, 0.02], "clock_offset_abs_ms": [4, 0.15],
+      "timestamp_order_violations": [0, 0], "oom_kill_count": [0, 0], "cpu_throttled_ratio": [0.01, 0.3], "swap_used_percent": [1, 0.1],
+      "request_count": [100, 0.06]
+    },
+    "api": {
+      "request_latency_ms": [120, 0.05], "error_rate": [0.004, 0.2], "http_5xx_rate": [0.002, 0.2], "thread_pool_utilization": [0.35, 0.05],
+      "retry_rate": [0.01, 0.2], "timeout_rate": [0.003, 0.2], "circuit_breaker_open": [0, 0], "fallback_rate": [0.01, 0.2],
+      "payload_bytes_avg": [8000, 0.04], "parse_error_rate": [0.001, 0.3], "gc_pause_ms": [15, 0.1], "fanout_branch_latency_ms": [60, 0.06]
+    },
+    "database": {
+      "connection_count": [20, 0.05], "db_pool_in_use_ratio": [0.3, 0.06], "db_pool_wait_ms": [4, 0.2], "db_lock_wait_ms": [3, 0.2],
+      "db_deadlocks_per_min": [0, 0], "db_query_latency_ms": [12, 0.06], "db_write_latency_ms": [8, 0.06], "db_qps": [200, 0.05],
+      "db_connection_errors_per_min": [0, 0], "hot_partition_share": [0.15, 0.08], "replica_lag_s": [0.3, 0.15], "stale_read_rate": [0.002, 0.2],
+      "disk_used_percent": [40, 0.01], "disk_io_wait_percent": [3, 0.15], "wal_size_mb": [400, 0.03]
+    },
+    "cache": {
+      "redis_latency_ms": [1.2, 0.1], "cache_miss_rate": [0.08, 0.1], "evicted_keys_per_s": [0, 0], "hot_key_share": [0.1, 0.08],
+      "cache_item_age_s": [60, 0.1], "cache_error_rate": [0, 0], "connection_count": [40, 0.05]
+    },
+    "queue": {
+      "queue_depth": [20, 0.1], "consumer_lag_s": [1, 0.2], "messages_published_per_s": [50, 0.06], "messages_processed_per_s": [50, 0.06],
+      "redelivery_rate": [0.002, 0.3], "dead_letter_count": [0, 0], "duplicate_delivery_count": [0, 0], "out_of_order_events": [0, 0], "partition_lag_skew": [0.1, 0.1]
+    },
+    "worker": {
+      "messages_processed_per_s": [50, 0.06], "error_rate": [0.004, 0.2], "retry_rate": [0.01, 0.2], "duplicate_delivery_count": [0, 0],
+      "out_of_order_events": [0, 0], "dead_letter_count": [0, 0], "request_latency_ms": [80, 0.05]
+    },
+    "external": {
+      "request_latency_ms": [180, 0.06], "error_rate": [0.005, 0.2], "payment_failure_rate": [0.005, 0.2], "payment_latency_ms": [180, 0.06],
+      "payment_callback_delay_s": [2, 0.2], "duplicate_payment_attempts": [0, 0], "timeout_rate": [0.003, 0.2]
+    },
+    "edge": {
+      "network_latency_ms": [2, 0.1], "packet_loss_ratio": [0, 0], "connection_resets_per_min": [0, 0], "connection_timeouts_per_min": [0, 0], "dns_failure_rate": [0, 0]
+    }
+  }
+}

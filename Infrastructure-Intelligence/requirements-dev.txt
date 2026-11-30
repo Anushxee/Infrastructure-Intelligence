@@ -1,0 +1,7 @@
+pytest>=8
+jsonschema>=4.21
+referencing>=0.30
+-r services/incident-platform/requirements.txt
+playwright>=1.40          # optional: browser tests skip without it (II_REQUIRE_BROWSER=1 makes that a failure)
+
+PyYAML>=6.0.2          # Compose contract tests (no Docker daemon required)

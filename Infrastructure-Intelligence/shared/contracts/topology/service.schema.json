@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/topology/service.schema.json",
+  "title": "Service",
+  "type": "object",
+  "properties": {
+    "service_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+    },
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string"
+    },
+    "host": {
+      "type": "string"
+    },
+    "port": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/port"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "healthy",
+        "degraded",
+        "down",
+        "unknown"
+      ]
+    },
+    "version": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "service_id",
+    "name",
+    "type",
+    "environment",
+    "host",
+    "port",
+    "status",
+    "version",
+    "labels",
+    "dependencies"
+  ],
+  "additionalProperties": false
+}

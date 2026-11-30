@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/topology/topology_edge.schema.json",
+  "title": "TopologyEdge (single observation)",
+  "description": "source depends on target.",
+  "type": "object",
+  "properties": {
+    "edge_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/edge_id"
+    },
+    "source": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+    },
+    "target": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+    },
+    "protocol": {
+      "type": "string",
+      "enum": [
+        "tcp",
+        "udp"
+      ]
+    },
+    "remote_port": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/port"
+    },
+    "state": {
+      "type": "string"
+    },
+    "observed_connections": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "observed_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "evidence": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "edge_id",
+    "source",
+    "target",
+    "protocol",
+    "remote_port",
+    "state",
+    "observed_connections",
+    "observed_at"
+  ],
+  "additionalProperties": false
+}

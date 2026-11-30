@@ -1,0 +1,65 @@
+{
+  "_comment": "Incident lifecycle (Member 2 playbook Day 2 / shared schema section 17). Data-driven: the ONLY place transitions are defined. D-27 (owner decision): controlled backward transitions are listed in 'backward' and ALWAYS require a reason; RESOLVED->REOPENED also requires a reason. See docs/architecture/DECISIONS.md D-27..D-29.",
+  "initial": "DETECTED",
+  "transitions": {
+    "DETECTED": [
+      "ACKNOWLEDGED",
+      "FALSE_POSITIVE"
+    ],
+    "ACKNOWLEDGED": [
+      "TRIAGED",
+      "FALSE_POSITIVE"
+    ],
+    "TRIAGED": [
+      "INVESTIGATING",
+      "FALSE_POSITIVE"
+    ],
+    "INVESTIGATING": [
+      "MITIGATING",
+      "FALSE_POSITIVE"
+    ],
+    "MITIGATING": [
+      "RECOVERY_VERIFY",
+      "INVESTIGATING",
+      "FALSE_POSITIVE"
+    ],
+    "RECOVERY_VERIFY": [
+      "RESOLVED",
+      "MITIGATING",
+      "INVESTIGATING",
+      "FALSE_POSITIVE"
+    ],
+    "RESOLVED": [
+      "REOPENED"
+    ],
+    "REOPENED": [
+      "INVESTIGATING",
+      "FALSE_POSITIVE"
+    ],
+    "FALSE_POSITIVE": []
+  },
+  "guards": {
+    "RECOVERY_VERIFY->RESOLVED": "recovery_verified",
+    "RESOLVED->REOPENED": "verified_regression"
+  },
+  "order": [
+    "DETECTED",
+    "ACKNOWLEDGED",
+    "TRIAGED",
+    "INVESTIGATING",
+    "MITIGATING",
+    "RECOVERY_VERIFY",
+    "RESOLVED"
+  ],
+  "backward": [
+    "MITIGATING->INVESTIGATING",
+    "RECOVERY_VERIFY->MITIGATING",
+    "RECOVERY_VERIFY->INVESTIGATING"
+  ],
+  "reason_required": [
+    "MITIGATING->INVESTIGATING",
+    "RECOVERY_VERIFY->MITIGATING",
+    "RECOVERY_VERIFY->INVESTIGATING",
+    "RESOLVED->REOPENED"
+  ]
+}

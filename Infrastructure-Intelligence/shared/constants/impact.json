@@ -1,0 +1,17 @@
+{
+  "_comment": "Transparent priority scoring (impact-v1). Each factor adds the listed points; the rationale lists every factor, its points and whether it is OBSERVED or PREDICTED. Priority = HIGH if total >= high, MEDIUM if >= medium, else LOW. Response targets (10/30/120 min) are TARGETS, not repair times. Points/thresholds are starting values, not validated; tuned in Stage 20.",
+  "version": "impact-v1",
+  "points": {
+    "anomaly_severity": {"critical": 3, "high": 2, "medium": 1, "low": 0},
+    "slo_breach": 2,
+    "customer_facing_observed": 3,
+    "customer_facing_predicted": 1,
+    "criticality": {"critical": 2, "high": 1, "medium": 0, "low": 0},
+    "blast_radius_at_least_half": 1,
+    "observed_propagation": 1
+  },
+  "thresholds": {"high": 6, "medium": 3},
+  "max_hops": 2,
+  "blast_radius_high": 0.5,
+  "propagation_tolerance_s": 5
+}

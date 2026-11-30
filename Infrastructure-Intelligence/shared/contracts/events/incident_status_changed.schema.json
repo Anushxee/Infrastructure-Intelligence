@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/incident_status_changed.schema.json",
+  "title": "INCIDENT_STATUS_CHANGED payload",
+  "type": "object",
+  "properties": {
+    "from_status": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/incidents/incident_status.schema.json"
+    },
+    "to_status": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/incidents/incident_status.schema.json"
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 2
+    }
+  },
+  "required": [
+    "from_status",
+    "to_status",
+    "actor",
+    "reason",
+    "version"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "from_status": {
+                "const": "MITIGATING"
+              },
+              "to_status": {
+                "const": "INVESTIGATING"
+              }
+            },
+            "required": [
+              "from_status",
+              "to_status"
+            ]
+          },
+          {
+            "properties": {
+              "from_status": {
+                "const": "RECOVERY_VERIFY"
+              },
+              "to_status": {
+                "const": "MITIGATING"
+              }
+            },
+            "required": [
+              "from_status",
+              "to_status"
+            ]
+          },
+          {
+            "properties": {
+              "from_status": {
+                "const": "RECOVERY_VERIFY"
+              },
+              "to_status": {
+                "const": "INVESTIGATING"
+              }
+            },
+            "required": [
+              "from_status",
+              "to_status"
+            ]
+          },
+          {
+            "properties": {
+              "from_status": {
+                "const": "RESOLVED"
+              },
+              "to_status": {
+                "const": "REOPENED"
+              }
+            },
+            "required": [
+              "from_status",
+              "to_status"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "$comment": "D-27: backward transitions and RESOLVED->REOPENED must carry a non-blank reason. Kept in sync with incident_state_machine.json reason_required by a test."
+    }
+  ]
+}

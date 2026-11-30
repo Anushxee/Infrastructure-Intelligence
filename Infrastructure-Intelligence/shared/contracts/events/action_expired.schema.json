@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/action_expired.schema.json",
+  "title": "ACTION_EXPIRED payload",
+  "type": "object",
+  "properties": {
+    "action_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "RUN_HEALTH_CHECK",
+        "RESTART_SERVICE",
+        "RESTART_DATABASE",
+        "FLUSH_CACHE"
+      ]
+    },
+    "expired_from_status": {
+      "type": "string",
+      "enum": [
+        "PENDING_APPROVAL",
+        "APPROVED"
+      ]
+    },
+    "expires_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    }
+  },
+  "required": [
+    "action_id",
+    "action_type",
+    "expired_from_status",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

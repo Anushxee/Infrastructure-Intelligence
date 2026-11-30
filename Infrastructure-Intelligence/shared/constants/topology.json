@@ -1,0 +1,24 @@
+{
+  "_comment": "Topology normalization constants. Environment-specific naming lives here, not in code.",
+  "schema_version": 1,
+  "strip_name_prefixes": ["ii-"],
+  "environment": "local",
+  "default_host": "localhost",
+  "ephemeral_port_min": 32768,
+  "edge_ttl_seconds": 900,
+  "image_type_keywords": {
+    "postgres": "database",
+    "mysql": "database",
+    "mariadb": "database",
+    "redis": "cache",
+    "memcached": "cache",
+    "rabbitmq": "queue",
+    "kafka": "queue",
+    "nginx": "gateway"
+  },
+  "tcp_state_codes": {
+    "01": "ESTABLISHED", "02": "SYN_SENT", "03": "SYN_RECV", "04": "FIN_WAIT1",
+    "05": "FIN_WAIT2", "06": "TIME_WAIT", "07": "CLOSE", "08": "CLOSE_WAIT",
+    "09": "LAST_ACK", "0A": "LISTEN", "0B": "CLOSING"
+  }
+}

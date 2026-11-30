@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/telemetry/metric.schema.json",
+  "title": "Metric",
+  "type": "object",
+  "properties": {
+    "metric_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "service_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+    },
+    "metric": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "value": {
+      "type": "number"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "timestamp": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "application",
+        "infrastructure",
+        "probe",
+        "simulation",
+        "derived"
+      ]
+    }
+  },
+  "required": [
+    "metric_id",
+    "service_id",
+    "metric",
+    "value",
+    "unit",
+    "timestamp",
+    "labels",
+    "source"
+  ],
+  "additionalProperties": false
+}

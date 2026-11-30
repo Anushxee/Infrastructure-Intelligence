@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/recovery_evidence.schema.json",
+  "title": "RECOVERY_EVIDENCE payload",
+  "type": "object",
+  "properties": {
+    "scenario_run_id": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "enum": [
+              "process",
+              "telemetry",
+              "dependency",
+              "topology",
+              "synthetic",
+              "business_invariant",
+              "stability_window",
+              "regression"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "observed_at": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+            }
+          }
+        },
+        "required": [
+          "check",
+          "passed",
+          "observed_at",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "scenario_run_id",
+    "verified",
+    "checks"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,1490 @@
+{
+  "_comment": "Declarative scenario contracts (Stage 14). Validated at load time by ii_scenarios.contract. ground_truth is read ONLY by evaluation, never by detection, correlation, RCA or impact.",
+  "scenarios": [
+    {
+      "scenario_id": "F41",
+      "name": "API↔DB latency",
+      "category": "network_resource_distributed",
+      "description": "The network path between the order service and the database becomes slow; the database itself is healthy.",
+      "risk_level": "medium",
+      "injector_type": "network.edge_latency",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-order-service:network_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-order-service:network_latency_ms",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:error_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-order-service",
+        "fault": "API <-> database latency",
+        "propagation": [
+          "ii-api-gateway",
+          "ii-frontend"
+        ],
+        "edge": "ii-order-service->ii-postgres:5432"
+      },
+      "recovery": [
+        "fix or route around the degraded network path",
+        "compare latency to the database from other clients to prove the path, not the database"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-order-service",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "order requests slow down; the product service (same database, different path) is unaffected",
+        "the database shows no anomaly of its own"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-order-service",
+          "metric": "network_latency_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is the slowness on the path or inside the database? Test from a second client.",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-order-service",
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "network fault on one edge: the dependency is healthy and must not be blamed on its own",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "edge": [
+              "ii-order-service",
+              "ii-postgres"
+            ],
+            "metric": "network_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 200,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 700,
+                  "offset": 0
+                },
+                "delay_s": 15
+              },
+              {
+                "metric": "error_rate",
+                "to": 0.08,
+                "delay_s": 45
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.6,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 450,
+                  "offset": 0
+                },
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-order-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F42",
+      "name": "Packet loss",
+      "category": "network_resource_distributed",
+      "description": "Packets are dropped between the gateway and the order service; retransmits add jitter and retries.",
+      "risk_level": "medium",
+      "injector_type": "network.packet_loss",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-api-gateway:packet_loss_ratio",
+        "ii-api-gateway:network_latency_ms",
+        "ii-api-gateway:retry_rate",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-api-gateway:packet_loss_ratio",
+        "ii-api-gateway:network_latency_ms",
+        "ii-api-gateway:retry_rate",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-api-gateway",
+        "fault": "Packet loss",
+        "propagation": [],
+        "edge": "ii-api-gateway->ii-order-service:4002"
+      },
+      "recovery": [
+        "find the lossy link (NIC, switch, overlay network) and fix or bypass it",
+        "check MTU and retransmit counters"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-api-gateway"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "requests to the order service are intermittently slow or retried",
+        "most requests still succeed"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-api-gateway",
+          "metric": "packet_loss_ratio",
+          "predicate": "at_most",
+          "value": 0.005
+        },
+        {
+          "service_id": "ii-api-gateway",
+          "metric": "retry_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is loss on one path or all? Compare packet counters at both ends.",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-api-gateway",
+          "ii-order-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "intermittent network degradation: both endpoints are healthy and a retry hides the failure",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "edge": [
+              "ii-api-gateway",
+              "ii-order-service"
+            ],
+            "metric": "packet_loss_ratio",
+            "to": {
+              "param": "severity",
+              "scale": 0.14,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 30
+          },
+          {
+            "edge": [
+              "ii-api-gateway",
+              "ii-order-service"
+            ],
+            "metric": "network_latency_ms",
+            "to": 60,
+            "shape": "intermittent",
+            "period_s": 45,
+            "duty": 0.5,
+            "delay_s": 10
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-api-gateway",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "retry_rate",
+                "to": 0.3,
+                "delay_s": 20
+              },
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 500,
+                  "offset": 0
+                },
+                "shape": "intermittent",
+                "period_s": 45,
+                "duty": 0.5,
+                "delay_s": 25
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F43",
+      "name": "Connection resets",
+      "category": "network_resource_distributed",
+      "description": "Connections between the product service and the database are reset at random.",
+      "risk_level": "medium",
+      "injector_type": "network.connection_resets",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-product-service:connection_resets_per_min",
+        "ii-product-service:error_rate",
+        "ii-product-service:retry_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-product-service:connection_resets_per_min",
+        "ii-product-service:error_rate",
+        "ii-product-service:retry_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-product-service",
+        "fault": "Connection resets",
+        "propagation": [],
+        "edge": "ii-product-service->ii-postgres:5432"
+      },
+      "recovery": [
+        "find what resets connections (idle timeout, firewall, proxy, failover)",
+        "enable keepalives and connection validation in the pool"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-product-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "a share of product requests fail once and succeed on retry",
+        "no sustained outage"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-product-service",
+          "metric": "connection_resets_per_min",
+          "predicate": "at_most",
+          "value": 1
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "error_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Who sends the RST: the database, a proxy or a firewall idle timeout?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-product-service",
+          "ii-postgres"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 180,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "intermittent resets look like random application errors",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "edge": [
+              "ii-product-service",
+              "ii-postgres"
+            ],
+            "metric": "connection_resets_per_min",
+            "to": 45,
+            "shape": "intermittent",
+            "period_s": 60,
+            "duty": 0.5
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.12,
+                "shape": "intermittent",
+                "period_s": 60,
+                "duty": 0.5,
+                "delay_s": 10
+              },
+              {
+                "metric": "retry_rate",
+                "to": 0.2,
+                "shape": "intermittent",
+                "period_s": 60,
+                "duty": 0.5,
+                "delay_s": 10
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F44",
+      "name": "DNS failure",
+      "category": "network_resource_distributed",
+      "description": "The order service cannot resolve the payment provider's name. The provider is healthy but receives almost no traffic.",
+      "risk_level": "medium",
+      "injector_type": "network.dns_failure",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-order-service:dns_failure_rate",
+        "ii-order-service:order_failure_rate",
+        "ii-order-service:error_rate",
+        "ii-payment-gateway:request_count"
+      ],
+      "expected_signal_chain": [
+        "ii-order-service:dns_failure_rate",
+        "ii-order-service:order_failure_rate",
+        "ii-order-service:error_rate",
+        "ii-payment-gateway:request_count"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-order-service",
+        "fault": "DNS failure",
+        "propagation": [
+          "ii-payment-gateway",
+          "ii-api-gateway",
+          "ii-frontend"
+        ],
+        "edge": "ii-order-service->ii-payment-gateway:443"
+      },
+      "recovery": [
+        "fix resolver configuration or use a cached/secondary resolver",
+        "pin a known-good address as an emergency fallback"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-order-service",
+        "ii-payment-gateway",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "most order attempts fail to reach the payment provider",
+        "the provider shows healthy metrics and falling traffic, which can mislead"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-order-service",
+          "metric": "dns_failure_rate",
+          "predicate": "at_most",
+          "value": 0.01
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Does the name resolve from the order service? Check resolver reachability and TTLs.",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-order-service",
+          "ii-payment-gateway"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "the dependency looks down but is healthy: its traffic simply stopped arriving",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "edge": [
+              "ii-order-service",
+              "ii-payment-gateway"
+            ],
+            "metric": "dns_failure_rate",
+            "to": 0.8,
+            "shape": "ramp",
+            "ramp_s": 30
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.6,
+                "delay_s": 15
+              },
+              {
+                "metric": "error_rate",
+                "to": 0.5,
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-payment-gateway",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_count",
+                "mult": 0.3,
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.3,
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-order-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F45",
+      "name": "One-way network partition",
+      "category": "network_resource_distributed",
+      "description": "The gateway cannot reach the product service, but the product service is up and its own checks pass.",
+      "risk_level": "medium",
+      "injector_type": "network.partition",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-api-gateway:connection_timeouts_per_min",
+        "ii-api-gateway:error_rate",
+        "ii-api-gateway:timeout_rate",
+        "ii-product-service:request_count"
+      ],
+      "expected_signal_chain": [
+        "ii-api-gateway:connection_timeouts_per_min",
+        "ii-api-gateway:error_rate",
+        "ii-api-gateway:timeout_rate",
+        "ii-product-service:request_count"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-api-gateway",
+        "fault": "One-way network partition",
+        "propagation": [
+          "ii-product-service"
+        ],
+        "edge": "ii-api-gateway->ii-product-service:4001"
+      },
+      "recovery": [
+        "restore the route/firewall rule between the gateway and the product service",
+        "test connectivity in BOTH directions"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-api-gateway",
+        "ii-product-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "product browsing fails through the gateway",
+        "the product service looks healthy and idle, so its health checks pass"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-api-gateway",
+          "metric": "connection_timeouts_per_min",
+          "predicate": "at_most",
+          "value": 1
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "request_count",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Can the gateway open a connection to the product service? Is it asymmetric?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-api-gateway",
+          "ii-product-service"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0,
+        "allow_uncertain_rca": true
+      },
+      "challenge": "network asymmetry: one side sees failures, the other sees silence; blame is genuinely ambiguous",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "edge": [
+              "ii-api-gateway",
+              "ii-product-service"
+            ],
+            "metric": "connection_timeouts_per_min",
+            "to": 70
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-api-gateway",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "error_rate",
+                "to": 0.6,
+                "delay_s": 15
+              },
+              {
+                "metric": "timeout_rate",
+                "to": 0.5,
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_count",
+                "mult": 0.1,
+                "delay_s": 15
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F46",
+      "name": "CPU saturation",
+      "category": "network_resource_distributed",
+      "description": "The product service pegs its CPU; throttling raises latency across its callers.",
+      "risk_level": "medium",
+      "injector_type": "resource.cpu_saturation",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-product-service:cpu_percent",
+        "ii-product-service:cpu_throttled_ratio",
+        "ii-product-service:request_latency_ms",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-product-service:cpu_percent",
+        "ii-product-service:cpu_throttled_ratio",
+        "ii-product-service:request_latency_ms",
+        "ii-api-gateway:request_latency_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-product-service",
+        "fault": "CPU saturation",
+        "propagation": [
+          "ii-api-gateway",
+          "ii-frontend"
+        ]
+      },
+      "recovery": [
+        "find the CPU hog (profile) and fix, or scale out",
+        "raise CPU limits only after understanding the cause"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-product-service",
+        "ii-api-gateway",
+        "ii-frontend"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "product pages are a few times slower",
+        "latency rises with load"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-product-service",
+          "metric": "cpu_percent",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-product-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which function burns CPU? Is traffic higher than normal?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-product-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "resource exhaustion on a service with healthy dependencies",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-product-service",
+            "metric": "cpu_percent",
+            "to": 98,
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-product-service",
+            "metric": "cpu_throttled_ratio",
+            "to": 0.6,
+            "shape": "ramp",
+            "ramp_s": 60,
+            "delay_s": 15
+          },
+          {
+            "service": "ii-product-service",
+            "metric": "request_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 500,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 90,
+            "delay_s": 30
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependents",
+            "max_hops": 2,
+            "attenuation": 0.6,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 400,
+                  "offset": 0
+                },
+                "delay_s": 10
+              }
+            ],
+            "from": "ii-product-service",
+            "only_kinds": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F47",
+      "name": "Memory/OOM risk",
+      "category": "network_resource_distributed",
+      "description": "The order service's memory climbs and it starts to swap; no failure yet, but an out-of-memory kill is likely.",
+      "risk_level": "medium",
+      "injector_type": "resource.oom_risk",
+      "parameters": {
+        "duration_s": 600,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 300,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-order-service:memory_percent",
+        "ii-order-service:swap_used_percent",
+        "ii-order-service:gc_pause_ms"
+      ],
+      "expected_signal_chain": [
+        "ii-order-service:memory_percent",
+        "ii-order-service:swap_used_percent",
+        "ii-order-service:gc_pause_ms"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-order-service",
+        "fault": "Memory / OOM risk",
+        "propagation": []
+      },
+      "recovery": [
+        "capture a heap profile, then restart or raise the limit before the kill",
+        "set a memory alert below the OOM threshold"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-order-service"
+      ],
+      "expected_priority": "MEDIUM",
+      "response_target_minutes": 30,
+      "expected_impact": [
+        "no customer-visible failure yet: the impact is PREDICTED (an OOM kill would drop in-flight orders)",
+        "latency may rise as the service swaps"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-order-service",
+          "metric": "memory_percent",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "swap_used_percent",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Is memory growing steadily (leak) or stepping with load?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-order-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 270,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "precursor with no observed impact: the system must report a predicted risk, not an observed outage",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-order-service",
+            "metric": "memory_percent",
+            "to": 95,
+            "shape": "ramp",
+            "ramp_s": 300
+          },
+          {
+            "service": "ii-order-service",
+            "metric": "swap_used_percent",
+            "to": {
+              "param": "severity",
+              "scale": 60,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 240,
+            "delay_s": 90
+          },
+          {
+            "service": "ii-order-service",
+            "metric": "gc_pause_ms",
+            "to": 300,
+            "shape": "ramp",
+            "ramp_s": 200,
+            "delay_s": 120
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F48",
+      "name": "Bad configuration rollout",
+      "category": "network_resource_distributed",
+      "description": "A gateway configuration change throttles most traffic; downstream services suddenly look quiet.",
+      "risk_level": "medium",
+      "injector_type": "config_change.bad_rollout",
+      "parameters": {
+        "duration_s": 300
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        }
+      },
+      "expected_signals": [
+        "ii-api-gateway:error_rate",
+        "ii-api-gateway:request_count",
+        "ii-order-service:request_count"
+      ],
+      "expected_signal_chain": [
+        "ii-api-gateway:error_rate",
+        "ii-api-gateway:request_count",
+        "ii-order-service:request_count"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-api-gateway",
+        "fault": "Bad configuration rollout",
+        "propagation": [
+          "ii-order-service",
+          "ii-product-service",
+          "ii-search-service"
+        ]
+      },
+      "recovery": [
+        "roll back the gateway configuration",
+        "stage configuration changes behind a canary"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-api-gateway",
+        "ii-order-service",
+        "ii-product-service",
+        "ii-search-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "most customer requests are rejected at the gateway",
+        "backend services look healthy but idle"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-api-gateway",
+          "metric": "error_rate",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-api-gateway",
+          "metric": "request_count",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "What changed in the gateway config just before? Is traffic dropping downstream?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-api-gateway"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 120,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0
+      },
+      "challenge": "the symptom downstream is LESS traffic, not errors: the cause is a change, not a failure",
+      "classification": "nimbus-real",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-api-gateway",
+            "metric": "error_rate",
+            "to": 0.4
+          },
+          {
+            "service": "ii-api-gateway",
+            "metric": "request_count",
+            "mult": 0.45
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "dependencies",
+            "max_hops": 1,
+            "attenuation": 0.7,
+            "delay_s_per_hop": 15,
+            "metrics": [
+              {
+                "metric": "request_count",
+                "mult": 0.45,
+                "delay_s": 5
+              }
+            ],
+            "from": "ii-api-gateway"
+          }
+        ],
+        "change": {
+          "kind": "config",
+          "service": "ii-api-gateway",
+          "lead_s": 120,
+          "actor": "config-bot",
+          "details": {
+            "summary": "rate limit lowered to 40 percent of normal"
+          }
+        }
+      }
+    },
+    {
+      "scenario_id": "F49",
+      "name": "Realtime stale state / split-brain",
+      "category": "network_resource_distributed",
+      "description": "Two realtime hub nodes diverge; different users see different state. Nothing is slow or erroring.",
+      "risk_level": "low",
+      "injector_type": "distributed_state.split_brain",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-realtime-hub:state_divergence_count",
+        "ii-realtime-hub:stale_state_age_s"
+      ],
+      "expected_signal_chain": [
+        "ii-realtime-hub:state_divergence_count",
+        "ii-realtime-hub:stale_state_age_s"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-realtime-hub",
+        "fault": "Realtime stale state / split-brain",
+        "propagation": []
+      },
+      "recovery": [
+        "identify the partitioned node(s) and reconcile state from the durable store",
+        "force a resync of connected clients"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-realtime-hub"
+      ],
+      "expected_priority": "LOW",
+      "response_target_minutes": 120,
+      "expected_impact": [
+        "users in a shared session see inconsistent state",
+        "the hub's own dependencies (cache, database) are healthy"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-realtime-hub",
+          "metric": "state_divergence_count",
+          "predicate": "at_most",
+          "value": 0.5
+        },
+        {
+          "service_id": "ii-realtime-hub",
+          "metric": "stale_state_age_s",
+          "predicate": "within_baseline"
+        }
+      ],
+      "developer_focus": "Which nodes disagree? Is there a partition between hub nodes?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-realtime-hub"
+        ],
+        "expected_rca_states": [
+          "PLAUSIBLE",
+          "UNCERTAIN",
+          "CONFIDENT"
+        ],
+        "min_detect": 2,
+        "max_detection_latency_s": 150,
+        "expected_verification": "verified",
+        "max_incidents": 1,
+        "min_alert_compression": 1.0
+      },
+      "challenge": "distributed-state inconsistency: pure correctness failure with healthy dependencies",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-realtime-hub",
+            "metric": "state_divergence_count",
+            "to": {
+              "param": "severity",
+              "scale": 14,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-realtime-hub",
+            "metric": "stale_state_age_s",
+            "to": 120,
+            "shape": "ramp",
+            "ramp_s": 90,
+            "delay_s": 15
+          }
+        ]
+      }
+    },
+    {
+      "scenario_id": "F50",
+      "name": "Partial recovery / regression",
+      "category": "network_resource_distributed",
+      "description": "The inventory service fails; after mitigation its latency recovers but a residual error rate remains. The incident must NOT be reported as recovered.",
+      "risk_level": "medium",
+      "injector_type": "recovery_regression.partial_recovery",
+      "parameters": {
+        "duration_s": 300,
+        "severity": 0.9
+      },
+      "parameter_bounds": {
+        "duration_s": {
+          "min": 60,
+          "max": 600
+        },
+        "severity": {
+          "min": 0.3,
+          "max": 1.0
+        }
+      },
+      "expected_signals": [
+        "ii-inventory-service:request_latency_ms",
+        "ii-inventory-service:error_rate",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:order_failure_rate"
+      ],
+      "expected_signal_chain": [
+        "ii-inventory-service:request_latency_ms",
+        "ii-inventory-service:error_rate",
+        "ii-order-service:request_latency_ms",
+        "ii-order-service:order_failure_rate"
+      ],
+      "ground_truth": {
+        "root_cause": "ii-inventory-service",
+        "fault": "Partial recovery / regression",
+        "propagation": [
+          "ii-order-service",
+          "ii-product-service"
+        ]
+      },
+      "recovery": [
+        "apply the mitigation, then keep verifying until error rates are back to baseline",
+        "do not close the incident while any affected signal is still abnormal"
+      ],
+      "validation": [
+        "detect",
+        "correlate",
+        "rca",
+        "impact",
+        "recover"
+      ],
+      "recovery_required": true,
+      "verification_required": true,
+      "execution_mode": "simulated",
+      "supported_modes": [
+        "simulated"
+      ],
+      "expected_affected_services": [
+        "ii-inventory-service",
+        "ii-order-service",
+        "ii-product-service"
+      ],
+      "expected_priority": "HIGH",
+      "response_target_minutes": 10,
+      "expected_impact": [
+        "orders slow down and fail while the fault is active",
+        "after mitigation a part of the damage remains: some orders still fail"
+      ],
+      "recovery_evidence": [
+        {
+          "service_id": "ii-inventory-service",
+          "metric": "request_latency_ms",
+          "predicate": "within_baseline"
+        },
+        {
+          "service_id": "ii-inventory-service",
+          "metric": "error_rate",
+          "predicate": "at_most",
+          "value": 0.02
+        },
+        {
+          "service_id": "ii-order-service",
+          "metric": "order_failure_rate",
+          "predicate": "at_most",
+          "value": 0.02
+        }
+      ],
+      "developer_focus": "Which signals are still abnormal after the mitigation?",
+      "evaluation_rules": {
+        "acceptable_root_causes": [
+          "ii-inventory-service"
+        ],
+        "expected_rca_states": [
+          "CONFIDENT",
+          "PLAUSIBLE"
+        ],
+        "min_detect": 3,
+        "max_detection_latency_s": 150,
+        "expected_verification": "not_verified",
+        "max_incidents": 1,
+        "min_alert_compression": 2.0,
+        "ground_truth_note": "verification must NOT pass: error_rate / order_failure_rate persist after mitigation"
+      },
+      "challenge": "partial recovery: latency is fixed but errors persist; a naive 'it got better' check would falsely resolve",
+      "classification": "simulated",
+      "signal_model": {
+        "primary": [
+          {
+            "service": "ii-inventory-service",
+            "metric": "request_latency_ms",
+            "to": {
+              "param": "severity",
+              "scale": 1800,
+              "offset": 0
+            },
+            "shape": "ramp",
+            "ramp_s": 60
+          },
+          {
+            "service": "ii-inventory-service",
+            "metric": "error_rate",
+            "to": 0.35,
+            "delay_s": 20,
+            "persist_after_recovery": true
+          }
+        ],
+        "propagate": [
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-order-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "order_failure_rate",
+                "to": 0.2,
+                "delay_s": 30,
+                "persist_after_recovery": true
+              },
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 900,
+                  "offset": 0
+                },
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          },
+          {
+            "direction": "explicit",
+            "targets": [
+              {
+                "service": "ii-product-service",
+                "hop": 1
+              }
+            ],
+            "metrics": [
+              {
+                "metric": "request_latency_ms",
+                "to": {
+                  "param": "severity",
+                  "scale": 500,
+                  "offset": 0
+                },
+                "delay_s": 20
+              }
+            ],
+            "delay_s_per_hop": 10
+          }
+        ]
+      }
+    }
+  ]
+}

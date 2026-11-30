@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/correlation_result.schema.json",
+  "title": "CORRELATION_RESULT payload",
+  "type": "object",
+  "properties": {
+    "incident_candidate_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "affected_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      }
+    },
+    "related_services": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+      }
+    },
+    "evidence_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "target": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "edge_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/edge_id"
+          },
+          "evidence_ref": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alert_count_raw": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "alert_count_grouped": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "confidence": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+    },
+    "anomaly_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+      }
+    },
+    "topology_stale": {
+      "type": "boolean"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_symptom_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to_symptom_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shared_evidence",
+              "same_service",
+              "direct_dependency",
+              "transitive_dependency",
+              "common_dependency",
+              "scenario_context"
+            ]
+          },
+          "strength": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "from_symptom_id",
+          "to_symptom_id",
+          "kind",
+          "strength",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "topology_available": {
+      "type": "boolean"
+    },
+    "window_start": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "window_end": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "topology_changes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "merged_candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+      }
+    },
+    "correlation_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "incident_candidate_id",
+    "affected_services",
+    "related_services",
+    "evidence_edges",
+    "alert_count_raw",
+    "alert_count_grouped",
+    "confidence"
+  ],
+  "additionalProperties": false
+}

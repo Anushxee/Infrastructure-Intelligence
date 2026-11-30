@@ -1,0 +1,27 @@
+{
+  "event_type": "topology_change",
+  "timestamp": "2026-09-06T19:32:14.047409+00:00",
+  "change_detected": true,
+  "source_snapshot": "..\\output\\topology_20260906_192430.json",
+  "target_snapshot": "..\\output\\topology_20260906_192653.json",
+  "changes": {
+    "added_nodes": [],
+    "removed_nodes": [
+      "ii-postgres",
+      "ii-product-service"
+    ],
+    "added_edges": [],
+    "removed_edges": [
+      {
+        "source": "ii-order-service",
+        "target": "ii-postgres",
+        "remote_port": 5432
+      },
+      {
+        "source": "ii-product-service",
+        "target": "ii-postgres",
+        "remote_port": 5432
+      }
+    ]
+  }
+}

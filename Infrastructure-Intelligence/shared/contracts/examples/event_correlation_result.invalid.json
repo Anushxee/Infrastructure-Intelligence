@@ -1,0 +1,35 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000003",
+  "event_type": "CORRELATION_RESULT",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": null,
+  "payload": {
+    "incident_candidate_id": "00000000-0000-4000-8000-000000000030",
+    "affected_services": [
+      "ii-product-service",
+      "ii-order-service"
+    ],
+    "related_services": [
+      "ii-postgres"
+    ],
+    "evidence_edges": [
+      {
+        "source": "ii-product-service",
+        "target": "ii-postgres",
+        "reason": "dependency",
+        "edge_id": "ii-product-service->ii-postgres:5432",
+        "evidence_ref": "ii-product-service->ii-postgres:5432"
+      }
+    ],
+    "alert_count_raw": 18,
+    "alert_count_grouped": 1,
+    "confidence": 1.7,
+    "anomaly_ids": [
+      "00000000-0000-4000-8000-000000000010"
+    ],
+    "topology_stale": false
+  }
+}

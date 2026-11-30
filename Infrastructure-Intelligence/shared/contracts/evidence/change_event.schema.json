@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/evidence/change_event.schema.json",
+  "title": "ChangeEvent",
+  "description": "A recorded change (deploy/config/flag/scenario action/restart). Changes are evidence of CHANGE, never of causation.",
+  "type": "object",
+  "properties": {
+    "change_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "deployment",
+        "config",
+        "feature_flag",
+        "scenario_action",
+        "restart"
+      ]
+    },
+    "service_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provenance": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/provenance"
+    },
+    "details": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "change_id",
+    "kind",
+    "service_id",
+    "occurred_at",
+    "actor",
+    "provenance",
+    "details"
+  ],
+  "additionalProperties": false
+}

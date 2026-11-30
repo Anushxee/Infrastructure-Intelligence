@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/action_rejected.schema.json",
+  "title": "ACTION_REJECTED payload",
+  "type": "object",
+  "properties": {
+    "action_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "RUN_HEALTH_CHECK",
+        "RESTART_SERVICE",
+        "RESTART_DATABASE",
+        "FLUSH_CACHE"
+      ]
+    },
+    "rejected_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "action_id",
+    "action_type",
+    "rejected_by",
+    "reason"
+  ],
+  "additionalProperties": false
+}

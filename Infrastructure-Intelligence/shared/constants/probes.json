@@ -1,0 +1,11 @@
+{
+  "_comment": "Controlled application probes for the local Nimbus Store environment (ports from apps/nimbus-store/docker-compose.yml).",
+  "timeout_s": 3,
+  "interval_s": 15,
+  "targets": [
+    {"service_id": "ii-frontend",        "url": "http://localhost:3000/health"},
+    {"service_id": "ii-api-gateway",     "url": "http://localhost:8080/health"},
+    {"service_id": "ii-product-service", "url": "http://localhost:4001/health"},
+    {"service_id": "ii-order-service",   "url": "http://localhost:4002/health"}
+  ]
+}

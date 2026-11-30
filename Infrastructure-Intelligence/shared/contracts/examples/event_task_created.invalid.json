@@ -1,0 +1,16 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000011",
+  "event_type": "TASK_CREATED",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "incident-platform",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": "00000000-0000-4000-8000-000000000070",
+  "payload": {
+    "task_id": "00000000-0000-4000-8000-000000000090",
+    "title": "Inspect connection pool metrics",
+    "status": "WAITING",
+    "assignee": "alice",
+    "created_by": "bob"
+  }
+}

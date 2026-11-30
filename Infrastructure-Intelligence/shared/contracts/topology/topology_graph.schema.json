@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/topology/topology_graph.schema.json",
+  "title": "TopologyGraph (tracked state across snapshots)",
+  "description": "Edge lifecycle. ACTIVE=seen in latest snapshot. UNOBSERVED=both endpoints up but edge not sampled (NOT a removal). BROKEN=an endpoint service is absent. EXPIRED=not observed within TTL (topology is stale).",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "as_of": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "last_snapshot_id": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "first_seen_at": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+          },
+          "last_seen_at": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+          }
+        },
+        "required": [
+          "service_id",
+          "present",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "edge_id": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/edge_id"
+          },
+          "source": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "target": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+          },
+          "remote_port": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/port"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "UNOBSERVED",
+              "BROKEN",
+              "EXPIRED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "first_seen_at": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+          },
+          "last_seen_at": {
+            "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+          },
+          "last_observed_connections": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "edge_id",
+          "source",
+          "target",
+          "remote_port",
+          "status",
+          "reason",
+          "first_seen_at",
+          "last_seen_at",
+          "last_observed_connections"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "as_of",
+    "last_snapshot_id",
+    "services",
+    "edges"
+  ],
+  "additionalProperties": false
+}

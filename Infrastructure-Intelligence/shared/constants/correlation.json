@@ -1,0 +1,17 @@
+{
+  "_comment": "Correlation parameters. STARTING VALUES, not validated - tuned from scenario evaluation (Stage 20). Link strength = base[kind] * temporal_factor * edge_status_factor. max_hops is capped at 2 by the implementation (direct, transitive chain, or common dependency).",
+  "version": "correlation-v1",
+  "window_s": 120,
+  "max_hops": 2,
+  "temporal_floor": 0.5,
+  "base_strength": {
+    "shared_evidence": 1.0,
+    "same_service": 0.9,
+    "direct_dependency": 0.85,
+    "transitive_dependency": 0.7,
+    "common_dependency": 0.65,
+    "scenario_context": 0.5
+  },
+  "edge_status_factor": {"ACTIVE": 1.0, "UNOBSERVED": 0.9, "BROKEN": 0.9, "EXPIRED": 0.7},
+  "stale_topology_factor": 0.8
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/events/anomaly_detected.schema.json",
+  "title": "ANOMALY_DETECTED payload",
+  "type": "object",
+  "properties": {
+    "anomaly_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "service_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/service_id"
+    },
+    "metric": {
+      "type": "string"
+    },
+    "observed_value": {
+      "type": "number"
+    },
+    "expected_value": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deviation": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "detector": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "confidence": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/confidence"
+    },
+    "window_start": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "window_end": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/evidence_ref"
+      }
+    },
+    "provenance": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/provenance"
+    },
+    "detector_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "mean": {
+          "type": "number"
+        },
+        "std": {
+          "type": "number",
+          "minimum": 0
+        },
+        "effective_std": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "window_start": {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+        },
+        "window_end": {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+        }
+      },
+      "required": [
+        "mean",
+        "std",
+        "effective_std",
+        "sample_count",
+        "window_start",
+        "window_end"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "anomaly_id",
+    "service_id",
+    "metric",
+    "observed_value",
+    "expected_value",
+    "deviation",
+    "detector",
+    "severity",
+    "confidence",
+    "window_start",
+    "window_end",
+    "reason"
+  ],
+  "additionalProperties": false
+}

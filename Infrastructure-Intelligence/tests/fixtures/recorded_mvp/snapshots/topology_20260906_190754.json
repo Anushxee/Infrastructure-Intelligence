@@ -1,0 +1,100 @@
+{
+  "discovery_method": "docker_cli+container_procfs",
+  "docker_enrichment_active": true,
+  "nodes": [
+    {
+      "id": "container:0d3f78b91a54",
+      "type": "container",
+      "name": "ii-frontend",
+      "image": "infra-intel-demo-frontend",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.6"
+        }
+      ],
+      "docker_exposed_ports": [
+        3000
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:034bbea0ad75",
+      "type": "container",
+      "name": "ii-api-gateway",
+      "image": "infra-intel-demo-api-gateway",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.5"
+        }
+      ],
+      "docker_exposed_ports": [
+        8080
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:72debafd95aa",
+      "type": "container",
+      "name": "ii-order-service",
+      "image": "infra-intel-demo-order-service",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.4"
+        }
+      ],
+      "docker_exposed_ports": [
+        4002
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:ac46f8b738a5",
+      "type": "container",
+      "name": "ii-product-service",
+      "image": "infra-intel-demo-product-service",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.3"
+        }
+      ],
+      "docker_exposed_ports": [
+        4001
+      ],
+      "observed_listening_ports": [],
+      "identified_via": "docker_cli+container_procfs"
+    },
+    {
+      "id": "container:2f364f0ac041",
+      "type": "container",
+      "name": "ii-postgres",
+      "image": "postgres:16-alpine",
+      "state": "running",
+      "networks": [
+        {
+          "name": "infra-intel-demo_app-network",
+          "ip": "172.18.0.2"
+        }
+      ],
+      "docker_exposed_ports": [
+        5432
+      ],
+      "observed_listening_ports": [
+        5432
+      ],
+      "identified_via": "docker_cli+container_procfs"
+    }
+  ],
+  "edges": [],
+  "generated_at": "2026-09-06T19:07:54.274244+00:00"
+}

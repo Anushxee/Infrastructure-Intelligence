@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infrastructure-intelligence.local/contracts/scenarios/scenario_run.schema.json",
+  "title": "ScenarioRun",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+    },
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^(F[0-9]{2}|[A-Z]+-[0-9]{3})$",
+      "description": "Canonical F01..F50 (master plan). Category-style ids (DB-001) are accepted as legacy aliases."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "APPROVAL_REQUIRED",
+        "INJECTING",
+        "ACTIVE",
+        "RECOVERING",
+        "VERIFYING",
+        "COMPLETED",
+        "FAILED",
+        "EXPIRED",
+        "ABORTED"
+      ]
+    },
+    "started_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "ended_at": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/utc_datetime"
+    },
+    "injected": {
+      "type": "boolean"
+    },
+    "recovered": {
+      "type": "boolean"
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "incident_id": {
+      "oneOf": [
+        {
+          "$ref": "https://infrastructure-intelligence.local/contracts/common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_mode": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "simulated"
+      ]
+    },
+    "result": {
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "run_id",
+    "scenario_id",
+    "status",
+    "started_at",
+    "ended_at",
+    "expires_at",
+    "injected",
+    "recovered",
+    "verified",
+    "incident_id",
+    "execution_mode",
+    "result"
+  ],
+  "additionalProperties": false
+}

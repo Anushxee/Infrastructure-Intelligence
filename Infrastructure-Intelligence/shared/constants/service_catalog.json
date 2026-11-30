@@ -1,0 +1,16 @@
+{
+  "_comment": "DECLARED business metadata (owner-editable). Discovery cannot know this: it only observes connections. Everything derived from this file is labelled 'declared' in impact output, and a service missing here is REPORTED as a limitation, never guessed. The criticality values below are my ASSUMPTIONS for the Nimbus Store - the owner should confirm them (see DECISIONS D-72).",
+  "version": 1,
+  "criticality_order": ["low", "medium", "high", "critical"],
+  "services": {
+    "ii-frontend": {"criticality": "high"},
+    "ii-api-gateway": {"criticality": "high"},
+    "ii-product-service": {"criticality": "high"},
+    "ii-order-service": {"criticality": "critical"},
+    "ii-postgres": {"criticality": "critical"}
+  },
+  "capabilities": {
+    "product browsing": {"customer_facing": true, "criticality": "high", "path": ["browser", "ii-frontend", "ii-api-gateway", "ii-product-service"]},
+    "order placement": {"customer_facing": true, "criticality": "critical", "path": ["browser", "ii-frontend", "ii-api-gateway", "ii-order-service"]}
+  }
+}

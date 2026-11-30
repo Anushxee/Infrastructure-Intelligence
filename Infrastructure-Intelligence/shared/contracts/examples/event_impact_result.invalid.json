@@ -1,0 +1,42 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000005",
+  "event_type": "IMPACT_RESULT",
+  "schema_version": 1,
+  "occurred_at": "2026-10-03T08:00:00Z",
+  "producer": "intelligence-engine",
+  "correlation_id": "00000000-0000-4000-8000-000000000900",
+  "incident_id": null,
+  "payload": {
+    "priority": "URGENT",
+    "response_target_minutes": 10,
+    "affected_services": [
+      "ii-product-service",
+      "ii-order-service"
+    ],
+    "customer_path": [
+      "browser",
+      "ii-api-gateway",
+      "ii-product-service"
+    ],
+    "blast_radius": 0.55,
+    "business_capability": "product browsing",
+    "priority_rationale": [
+      "product browsing is a customer-facing capability",
+      "2 of 5 services affected"
+    ],
+    "observed_impact": [
+      {
+        "description": "product-service latency above baseline",
+        "evidence_refs": [
+          "00000000-0000-4000-8000-000000000020"
+        ]
+      }
+    ],
+    "predicted_impact": [
+      {
+        "description": "order placement may degrade if the database stays slow",
+        "basis": "ii-order-service depends on ii-postgres"
+      }
+    ]
+  }
+}

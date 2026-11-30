@@ -1,0 +1,32 @@
+{
+  "scenario_id": "stampede",
+  "name": "Cache stampede",
+  "category": "redis",
+  "description": "Invalidate hot keys so synchronized misses hit the DB.",
+  "risk_level": "medium",
+  "injector_type": "redis.cache_miss",
+  "parameters": {
+    "key": "hot:product:42",
+    "duration_s": 60
+  },
+  "expected_signals": [
+    "cache_miss_rate",
+    "db_qps",
+    "db_latency",
+    "checkout_latency"
+  ],
+  "recovery": [
+    "restore_cache",
+    "warm_hot_key",
+    "verify_checkout"
+  ],
+  "validation": [
+    "detect",
+    "correlate",
+    "rca",
+    "impact",
+    "recover"
+  ],
+  "recovery_required": true,
+  "verification_required": true
+}

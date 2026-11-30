@@ -1,0 +1,63 @@
+{
+  "release_id": "II-2026-11-20-academic-ml-split-v3",
+  "source_archive": "Infrastructure-Intelligence-Final-Closure-Release.zip",
+  "source_archive_sha256": "a6efd459b5fb88e258743435df961bf4a088bff67b0516d4af457dde2bc7bb90",
+  "source_archive_file_count": 542,
+  "project_file_count_before_manifest": 548,
+  "project_tree_sha256_before_manifest": "a2447e94668335c218c32dd186be627060f52e79f02abf8e4e625e8108e6cfbc",
+  "test_total": 31,
+  "test_breakdown": {
+    "ml_live_otel": 44,
+    "contract": 60,
+    "scenarios": 210,
+    "additional_integration": 182,
+    "live_rca_and_final_closure_regressions": 18
+  },
+  "test_total_scope": "Focused ML ground-truth and Isolation Forest quality tests only; full project suite not completed.",
+  "python_compileall": "PASS",
+  "incident_room_javascript_syntax": "PASS (Node.js 22)",
+  "compose_yaml_parse": "PASS",
+  "full_suite_status": "BLOCKED / NOT COMPLETED",
+  "full_collection": {
+    "collected": "not established in this run",
+    "errors": 31,
+    "cause": "ModuleNotFoundError: psycopg in authoring environment"
+  },
+  "postgresql_status": "BLOCKED / NOT VERIFIED: no psycopg driver or PostgreSQL service in authoring environment",
+  "docker_status": "BLOCKED: Docker CLI/daemon unavailable",
+  "browser_e2e_status": "NOT RUN",
+  "healthy_baseline_status": "IMPLEMENTED: migration 0011, admin approval/revocation API, approved-window training filter; PostgreSQL execution unverified",
+  "fault_lab_status": "IMPLEMENTED: migration 0012, durable runs, transaction advisory lock, single-active unique index, per-run session worker lease, startup reconciliation and recovery verification claim; PostgreSQL/physical validation unverified",
+  "mode_specific_recovery_status": "IMPLEMENTED: independent service-level probes for latency, HTTP 5xx, connection errors and CPU stress; physical target verification unrun",
+  "live_topology_to_rca_status": "IMPLEMENTED: real discovery snapshot loader, freshness guard, topology-aware correlator and read-only Compose mount; Docker end-to-end unverified",
+  "independent_labelled_ml_evaluation": "UNAVAILABLE: no independently verified ground-truth dataset",
+  "full_34_stage_behavioral_verification": "INCOMPLETE",
+  "acceptance_status": "PARTIALLY VERIFIED; not a full-suite or deployment certification",
+  "change_summary": [
+    "Isolation Forest training now requires at least 100 approved healthy observations per dimensional series and uses chronological 70/15/15 train/validation/test partitions.",
+    "Feature selection, imputation and persisted estimator fitting use the training partition only; validation/test partitions remain held out.",
+    "Ground-truth evaluation assigns whole independent fault/control windows to chronological 60/20/20 development/validation/final-test partitions.",
+    "Headline performance metrics and cluster-bootstrap intervals use the final test partition only; the test requires at least 30 service-minute samples and five independent windows per class.",
+    "ML Detection frontend displays dataset split counts and final-test-only metric scope.",
+    "Added a documented experiment protocol and tests for split integrity; no synthetic telemetry or labels are generated."
+  ],
+  "change_validation": {
+    "focused_ml_tests": "PASS: 31 tests",
+    "incident_room_ml_js_node_syntax": "PASS",
+    "incident_platform_python_compile": "PASS",
+    "full_pytest_suite": "BLOCKED: psycopg missing in authoring environment; no full-suite result claimed",
+    "docker_or_browser_runtime": "NOT RUN: unavailable in authoring environment"
+  },
+  "release": "Academic ML Evaluation Upgrade v3 - strict anti-leakage train/validation/test separation",
+  "academic_ml_update": {
+    "training_split": "chronological 70/15/15 per service-metric dimensional series",
+    "training_fit_scope": "training partition only; feature selection and imputation fit on training only",
+    "minimum_training_observations_per_series": 100,
+    "labelled_evaluation_split": "chronological 60/20/20 by whole independent experiment/control window within class",
+    "headline_metrics": "final test partition only",
+    "minimum_final_test_service_minutes_per_class": 30,
+    "minimum_final_test_independent_windows_per_class": 5,
+    "recommended_collection": "50 independent recovery-verified runs per supported fault mode and 25 independent healthy-control windows",
+    "note": "Real samples are collected from telemetry and verified experiments; no synthetic labels are generated."
+  }
+}
